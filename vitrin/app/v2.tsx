@@ -319,6 +319,7 @@ const entries = [
   "MRV ve çelişki radarı|SHA-256 · Analiz geçmişi|Çelişen kayıtları kaynaklarıyla karşılaştırın ve kanıt dosyasını mühürleyin.",
 ];
 export function Universe() {
+  const [expanded, track] = useState<Record<number, boolean>>({});
   return (
     <section id="platform">
       <div className="wrap block">
@@ -355,8 +356,14 @@ export function Universe() {
                     ][i],
                     a = row.split("|");
                   return (
-                    <details key={i}>
-                      <summary>
+                    <details
+                      key={i}
+                      onToggle={(e) => {
+                        const open = e.currentTarget.open;
+                        track((prev) => ({ ...prev, [i]: open }));
+                      }}
+                    >
+                      <summary aria-expanded={!!expanded[i]}>
                         <small>
                           {String(i + 1).padStart(2, "0")}　/　{a[1]}
                         </small>
@@ -395,7 +402,9 @@ export function Universe() {
                         </svg>
                         <I />
                         <strong>{a[0]}</strong>
-                        <span>＋</span>
+                        <span aria-hidden="true">
+                          {expanded[i] ? "−" : "＋"}
+                        </span>
                       </summary>
                       <p>{a[2]}</p>
                     </details>

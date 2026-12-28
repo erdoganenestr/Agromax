@@ -52,10 +52,10 @@ Fiziksel GPU akıcılığını ayrıca gerçek cihazda ölçün. Bulut makinesin
 
 Drone, hasat, parsel ve ticaret görselleri bu site için yapay zekâyla üretilmiş WebP dosyalarıdır. Görseller gerçek saha verisi değildir. Uçuş planı ve ticaret hareketleri Three.js ile simüle edilir.
 
-## v2.1 · Etkileşimli stüdyo
+## v2.2 · Etkileşimli stüdyo
 
-`#bas` bölümünde nesne seçimi Three.js ışın kesişim testiyle yapılır. Parseli sürükleyerek döndürün. Drone'u parsel üzerine getirerek örnek taramayı başlatın. Yüksekten serbest bırakınca drone iniş diskine döner. Arka duvarın masayla birleştiği çizgiye yakın bıraktığınızda drone duvarda durur, mühür ise 75 derece eğimle duvara yaslanır. Mührü öne çekerek yatırabilir veya tıklayarak menşe bölümüne gidebilirsiniz. Sıfırla düğmesi başlangıç konumlarını geri getirir.
+`#bas` bölümünde nesne seçimi Three.js ışın kesişim testiyle yapılır. Parseli sürükleyerek döndürün. Sabit uyduya dokunarak örnek taramayı açıp kapatın. Uyduyu sürükleyerek yay hareketini deneyin. Drone, duvar kuşağı dışında bırakıldığında taramayı açmadan iniş diskine döner. Arka duvarın masayla birleştiği çizgiye yakın bıraktığınızda drone duvarda durur, mühür ise 75 derece eğimle duvara yaslanır. Mührü öne çekerek yatırabilir veya tıklayarak menşe bölümüne gidebilirsiniz. Sıfırla düğmesi başlangıç konumlarını geri getirir.
 
 `node scripts/studio.mjs` açılış ve hareket kanıtlarını kaydeder. `URL` canlı sayfanın adresini, `OUT` kayıt dizinini belirler. Yazılım tabanlı WebGL testi fiziksel GPU kare hızını ölçmez. Donanım testi için normal tarayıcıda donanım hızlandırmasını etkinleştirip gerçek cihazda kare sürelerini kaydedin.
 
-`studio.webp` kullanıcı referansından türetilen hareketsiz sürümdür. `stone.webp` malzeme atlasıdır. Etkileşimli sürümün geometrisi ve fiziği app/models.ts ve app/studio.tsx içinde tanımlanmıştır.
+`studio.webp` kullanıcı referansından türetilen hareketsiz sürümdür. `stone.webp` malzeme atlasıdır. Etkileşimli sürümün geometrisi ve fiziği app/models.ts, app/orbit.ts ve app/studio.tsx içinde tanımlanmıştır.

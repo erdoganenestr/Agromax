@@ -51,6 +51,22 @@ try {
     await p.waitForFunction(() => scrollY < 2);
     assert.equal(await p.locator(".stage .plate img").count(), 2);
     assert.equal(await p.locator(".universe details").count(), 15);
+    const feature = p.locator(".universe summary").first();
+    for (const open of [true, false]) {
+      await feature.dispatchEvent("click");
+      await p.waitForFunction(
+        (value) =>
+          document
+            .querySelector(".universe summary")
+            .getAttribute("aria-expanded") === value,
+        String(open),
+      );
+      assert.equal(
+        await feature.locator("span").innerText(),
+        open ? "−" : "＋",
+      );
+    }
+    console.log("Akordeon, sekme, logo, matris OK");
     for (const s of [
       ".lab .tabs button",
       ".core button",

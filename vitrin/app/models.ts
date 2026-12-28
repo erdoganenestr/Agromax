@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { orbit } from "./orbit";
 const PI = Math.PI;
 export const wallZ = -3.85;
 export const pad = new T.Vector3(-5.23, 0.072, 0.06),
@@ -26,7 +27,7 @@ export function models(
     room = new RoomEnvironment(),
     env = pm.fromScene(room, 0.04);
   scene.environment = env.texture;
-  scene.environmentIntensity = 0.31;
+  scene.environmentIntensity = 0.43;
   room.dispose();
   pm.dispose();
   const standard = (c: string, metalness = 0, roughness = 0.57) =>
@@ -73,7 +74,7 @@ export function models(
     dark = standard("#212525", 0.46, 0.37),
     silver = standard("#c7c6bd", 0.72, 0.28),
     ivory = standard("#f9f8ee", 0.12, 0.34);
-  const sun = new T.DirectionalLight("#fff4e6", 2.44);
+  const sun = new T.DirectionalLight("#fff2db", 2.32);
   sun.position.set(7, 9, 1.8);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {
@@ -90,15 +91,15 @@ export function models(
   sun.shadow.bias = -0.00032;
   sun.shadow.normalBias = 0.012;
   scene.add(sun, new T.HemisphereLight("#fffaf4", "#dfcbb0", 1.07));
-  const tableMap = texture(0.015, 0.519, 0.97, 0.46);
+  const tableMap = texture(0.15, 0.57, 0.68, 0.39);
   const table = add(
     scene,
     new T.PlaneGeometry(24, 14),
     new T.MeshStandardMaterial({
-      color: "#c4c9d6",
+      color: "#d5dbe0",
       map: tableMap,
       bumpMap: tableMap,
-      bumpScale: 0.023,
+      bumpScale: 0.009,
       roughness: 0.73,
     }),
     0,
@@ -122,7 +123,7 @@ export function models(
   c.height = 896;
   const ctx = c.getContext("2d")!,
     grad = ctx.createLinearGradient(450, 250, 1000, 850);
-  grad.addColorStop(0, "#bdbdb7");
+  grad.addColorStop(0, "#aaaaa2");
   grad.addColorStop(0.58, "#f7f4ed");
   grad.addColorStop(1, "#eae6de");
   ctx.fillStyle = grad;
@@ -130,7 +131,7 @@ export function models(
   let seed = 1753;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   ctx.filter = "blur(10px)";
-  ctx.fillStyle = ctx.strokeStyle = "rgba(55,60,41,.105)";
+  ctx.fillStyle = ctx.strokeStyle = "rgba(55,60,41,.136)";
   for (let j = 0; j < 7; j++) {
     const x = 1450 + rnd() * 180,
       y = 280 + rnd() * 480,
@@ -162,12 +163,44 @@ export function models(
   const wall = add(
     scene,
     new T.PlaneGeometry(24, 14),
-    new T.MeshLambertMaterial({ map: plaster, color: "#fffefc" }),
+    new T.MeshLambertMaterial({
+      map: plaster,
+      color: "#fffefc",
+      toneMapped: false,
+    }),
     0,
     7,
     wallZ,
   );
   wall.castShadow = false;
+  const seam = document.createElement("canvas");
+  seam.width = 2;
+  seam.height = 128;
+  const sc = seam.getContext("2d")!,
+    g = sc.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, "#49372800");
+  g.addColorStop(0.8, "#49372813");
+  g.addColorStop(1, "#49372846");
+  sc.fillStyle = g;
+  sc.fillRect(0, 0, 2, 128);
+  const ao = new T.MeshBasicMaterial({
+    map: new T.CanvasTexture(seam),
+    transparent: true,
+    depthWrite: false,
+  });
+  for (const vertical of [true, false]) {
+    const edge = add(
+      scene,
+      new T.PlaneGeometry(24, 0.52),
+      ao,
+      0,
+      vertical ? 0.26 : 0.002,
+      wallZ + (vertical ? 0.004 : 0.26),
+    );
+    edge.castShadow = false;
+    if (!vertical) edge.rotation.x = Math.PI / 2;
+  }
+  ao.side = T.DoubleSide;
   const contact = document.createElement("canvas");
   contact.width = contact.height = 128;
   const cx = contact.getContext("2d")!,
@@ -203,16 +236,39 @@ export function models(
     color: "#f0fcff",
     transmission: 0.94,
     thickness: 1.25,
-    ior: 1.48,
-    roughness: 0.06,
+    ior: 1.62,
+    dispersion: 0.42,
+    roughness: 0.027,
     clearcoat: 1,
     envMapIntensity: 1.12,
   });
-  const pedestal = box(land, glass, 4.78, 0.56, 4.78, 0, 0.29, 0, 0.05);
+  const pedestal = box(land, glass, 4.78, 0.56, 4.78, 0, 0.29, 0, 0.074);
   pedestal.castShadow = false;
-  const rim = standard("#c5d2d1", 0.76, 0.15);
+  const rim = standard("#d6e6e7", 0.64, 0.11);
+  for (const side of [-1, 1]) {
+    const caustic = new T.Mesh(
+      new T.PlaneGeometry(5.6, 0.62),
+      new T.MeshBasicMaterial({
+        map: shadowMap,
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        color: new T.Color(0.88, 1.04, 1.3),
+        opacity: 0.21,
+      }),
+    );
+    caustic.rotation.x = -PI / 2;
+    caustic.rotation.z = (side * PI) / 4;
+    caustic.position.set(side * 1.79, 0.009, 1.79);
+    scene.add(caustic);
+  }
   for (const h of [0.04, 0.535])
-    box(land, rim, 4.785, 0.016, 4.785, 0, h, 0, 0.005).castShadow = false;
+    for (const side of [-1, 1]) {
+      box(land, rim, 4.74, 0.012, 0.018, 0, h, side * 2.37, 0.005).castShadow =
+        false;
+      box(land, rim, 0.018, 0.012, 4.74, side * 2.37, h, 0, 0.005).castShadow =
+        false;
+    }
   for (const [i, col] of [
     "#715137",
     "#936740",
@@ -224,7 +280,7 @@ export function models(
     box(land, soil, 4.35, 0.095, 4.35, 0, 0.62 + i * 0.092, 0, 0.01);
   }
   // Sample a terraced ridge and plant rows along its contours.
-  const N = software ? 82 : 144,
+  const N = software ? 144 : 224,
     positions = [],
     colors = [],
     index = [];
@@ -238,7 +294,12 @@ export function models(
   function alt(x: number, z: number) {
     const v =
       hill(x, z) * Math.min(1, (2.17 - Math.max(Math.abs(x), Math.abs(z))) * 6);
-    return 0.951 + 0.106 * Math.max(0, Math.floor(v * 8)) + 0.08 * v;
+    const t = Math.max(0, v * 8);
+    return (
+      0.951 +
+      0.104 * (Math.floor(t) + T.MathUtils.smoothstep(t % 1, 0.52, 0.99)) +
+      0.08 * v
+    );
   }
   for (let a = 0; a <= N; a++)
     for (let b = 0; b <= N; b++) {
@@ -259,11 +320,39 @@ export function models(
   surface.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   surface.setIndex(index);
   surface.computeVertexNormals();
-  add(land, surface, new T.MeshLambertMaterial({ vertexColors: true }));
+  const uv = [],
+    size = N + 1,
+    normals = new Uint8Array(size * size * 4),
+    orm = new Uint8Array(normals.length);
+  for (let j = 0; j <= N; j++)
+    for (let i = 0; i <= N; i++) {
+      const k = j * size + i;
+      uv.push(i / N, j / N);
+      const n = surface.attributes.normal.getY(k);
+      normals.set([114 + 28 * rnd(), 114 + 28 * rnd(), 253, 255], 4 * k);
+      orm.set([150 + 104 * n, 170 + 80 * rnd(), 0, 255], 4 * k);
+    }
+  surface.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  const detail = new T.DataTexture(normals, size, size),
+    relief = new T.DataTexture(orm, size, size);
+  for (const m of [detail, relief]) {
+    m.needsUpdate = true;
+    m.magFilter = T.LinearFilter;
+  }
+  const terrain = add(
+    land,
+    surface,
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      normalMap: detail,
+      roughnessMap: relief,
+      aoMap: relief,
+    }),
+  );
   const plants = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 0),
+    new T.IcosahedronGeometry(1, software ? 0 : 1),
     standard("#ffffff"),
-    5200,
+    6400,
   );
   if (software)
     plants.material = new T.MeshStandardMaterial({
@@ -294,21 +383,21 @@ export function models(
       const x = -2.09 + b * 0.033,
         z = -1.96 + a * 0.149 + 0.135 * Math.sin(2 * x + a * 0.11);
       const y = alt(x, z);
-      if (a % 6 === 0) pts.push(new T.Vector3(x, y + 0.045, z));
+      if (a % 6 === 0) pts.push(new T.Vector3(x, y + 0.059, z));
       else if (a !== 13)
         foliage(
           x,
           y + 0.019,
           z,
-          0.046 + rnd() * 0.022,
-          0.05 + rnd() * 0.052,
+          0.043 + rnd() * 0.016,
+          0.032 + rnd() * 0.028,
           a % 8 < 2 ? "#c4a24e" : a % 3 ? "#577129" : "#768b34",
         );
     }
     if (pts.length)
       add(
         land,
-        new T.TubeGeometry(new T.CatmullRomCurve3(pts), 140, 0.009, 5, false),
+        new T.TubeGeometry(new T.CatmullRomCurve3(pts), 140, 0.012, 6, false),
         brass,
       );
   }
@@ -317,14 +406,14 @@ export function models(
       z = rnd() * 3.8 - 1.9,
       y = alt(x, z);
     foliage(x, y + 0.11, z, 0.029, 0.16, "#5b4325");
-    for (let j = 0; j < 12; j++)
+    for (let j = 0; j < 40; j++)
       foliage(
         x + (rnd() - 0.5) * 0.24,
         y + 0.19 + rnd() * 0.16,
         z + (rnd() - 0.5) * 0.23,
-        0.097,
-        0.117,
-        "#475825",
+        0.036 + rnd() * 0.034,
+        0.046 + rnd() * 0.044,
+        j % 3 ? "#48552b" : "#78804c",
       );
   }
   plants.count = n;
@@ -333,7 +422,8 @@ export function models(
   const acrylic = new T.MeshPhysicalMaterial({
     color: "#fbf8ef",
     transparent: true,
-    opacity: 0.57,
+    opacity: 0.46,
+    clearcoat: 0.82,
     roughness: 0.29,
     depthWrite: false,
   });
@@ -356,7 +446,13 @@ export function models(
   for (const [i, m] of [
     silver,
     dark,
-    standard("#0c2028", 0.85, 0.09),
+    new T.MeshPhysicalMaterial({
+      color: "#163c55",
+      metalness: 0.58,
+      roughness: 0.05,
+      clearcoat: 1,
+      envMapIntensity: 3,
+    }),
   ].entries())
     cyl(
       drone,
@@ -401,9 +497,10 @@ export function models(
         z * 0.68,
         0.056,
       ).rotation.y = -i * j * 0.448;
-      cyl(drone, ivory, 0.126, 0.19, x, 0.457, z);
+      cyl(drone, dark, 0.126, 0.19, x, 0.457, z);
       cyl(drone, silver, 0.112, 0.115, x, 0.594, z);
       cyl(drone, dark, 0.056, 0.073, x, 0.682, z);
+      cyl(drone, dark, 0.099, 0.15, x * 0.36, 0.385, z * 0.54);
       const rotor = new T.Group();
       rotor.position.set(x, 0.669, z);
       drone.add(rotor);
@@ -426,14 +523,17 @@ export function models(
         i * 0.12;
       box(drone, dark, 0.117, 0.038, 0.17, x * 1.021, 0.019, z, 0.015);
     }
+  const satin = standard("#bcac89", 0.48, 0.51);
+  satin.roughnessMap = texture(0.02, 0.55, 0.92, 0.016);
   const marble = new T.MeshPhysicalMaterial({
     map: texture(0.045, 0.018, 0.89, 0.45),
-    roughness: 0.26,
+    color: "#95bda9",
+    roughness: 0.17,
     clearcoat: 0.58,
   });
-  box(seal, brass, 2, 0.078, 2, 0, -0.15, 0, 0.037);
+  box(seal, satin, 2, 0.078, 2, 0, -0.15, 0, 0.037);
   box(seal, marble, 2.02, 0.32, 2.02, 0, 0.022, 0, 0.077);
-  box(seal, brass, 1.59, 0.043, 1.59, 0, 0.181, 0, 0.02);
+  box(seal, satin, 1.59, 0.043, 1.59, 0, 0.181, 0, 0.02);
   const qr = load.load("/Agromax/muhur.png", redraw);
   qr.colorSpace = T.SRGBColorSpace;
   qr.anisotropy = 4;
@@ -442,50 +542,25 @@ export function models(
     new T.PlaneGeometry(1.48, 1.48),
     new T.MeshStandardMaterial({
       map: qr,
-      color: "#e1b973",
-      metalness: 0.51,
-      roughness: 0.37,
+      color: "#bcaa86",
+      bumpMap: qr,
+      bumpScale: 0.005,
+      roughnessMap: satin.roughnessMap,
+      metalness: 0.32,
+      roughness: 0.61,
     }),
     0,
     0.204,
     0,
   );
   stamp.rotation.x = -PI / 2;
-  const scan = new T.Group();
-  scene.add(scan);
-  const beam = add(
-    scan,
-    new T.ConeGeometry(1, 1, 48, 1, true),
-    new T.MeshBasicMaterial({
-      color: "#21b77d",
-      transparent: true,
-      opacity: 0.17,
-      depthWrite: false,
-      side: T.DoubleSide,
-    }),
-  );
-  beam.scale.set(1.35, 1.78, 0.36);
-  beam.castShadow = false;
-  const stripe = box(
-    scan,
-    new T.MeshBasicMaterial({
-      color: "#8bfbc8",
-      transparent: true,
-      opacity: 0.79,
-    }),
-    2.64,
-    0.015,
-    0.035,
-    0,
-    -0.86,
-    0,
-  );
-  stripe.castShadow = false;
+  const sky = orbit(scene, terrain, plants);
   return {
     land,
     drone,
     seal,
-    scan,
+    sky,
+    alt,
     rotors,
     blur,
     groundD,
@@ -494,6 +569,10 @@ export function models(
     backQ,
     dispose() {
       env.dispose();
+      sky.dispose();
+      detail.dispose();
+      relief.dispose();
+      satin.roughnessMap?.dispose();
       sun.shadow.dispose();
       stone.dispose();
     },

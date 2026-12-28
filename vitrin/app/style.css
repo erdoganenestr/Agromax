@@ -2087,7 +2087,7 @@ dialog img {
   right: 16px;
 }
 .universe details[open] summary span {
-  rotate: 45deg;
+  rotate: none;
 }
 .universe p {
   padding: 0 23px 24px;
@@ -2795,14 +2795,6 @@ header.scrolled .bar {
   color: #11573e;
   font-weight: 590;
 }
-.studio:has(canvas[data-drone="scan"]) .lead,
-.studio:has(canvas[data-drone="drag"]) .lead {
-  opacity: 0;
-}
-.studio:has(canvas[data-drone="scan"]) .lead a,
-.studio:has(canvas[data-drone="drag"]) .lead a {
-  pointer-events: none;
-}
 #problem {
   height: calc(100svh + 850px);
 }
@@ -2982,17 +2974,6 @@ header.scrolled .bar {
     rotate: none;
   }
 }
-.studio:has(canvas[data-drone="home"]) .lead,
-.studio:has(canvas[data-seal="drag"]) .lead {
-  opacity: 0;
-}
-.studio:has(canvas[data-drone="home"]) .lead a,
-.studio:has(canvas[data-seal="drag"]) .lead a {
-  pointer-events: none;
-}
-.studio:has(canvas[data-drone="wall"]) .telemetry {
-  visibility: hidden;
-}
 @media (max-width: 700px) {
   .studio.still {
     background-image:
@@ -3012,5 +2993,115 @@ header.scrolled .bar {
     right: 3%;
     width: 185px;
     top: 36%;
+  }
+}
+
+.studio:has(canvas:is([data-drone="drag"], [data-high="true"])) .lead {
+  opacity: 0.62;
+}
+.objectNames button {
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+.studio:has(canvas:not([data-drone="rest"])) .objectNames button:first-child,
+.studio:has(canvas[data-moved="true"]) .objectNames button:last-child {
+  opacity: 0;
+  visibility: hidden;
+}
+.orbitLabel {
+  position: absolute;
+  left: var(--sx);
+  top: calc(var(--sy) + 5vw);
+  translate: -50% 0;
+  background: #fffaf29c;
+  border: 1px solid #ffffff99;
+  backdrop-filter: blur(10px);
+  padding: 6px 13px;
+  border-radius: 24px;
+  font-size: clamp(11px, 0.9vw, 14px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  color: #184633;
+}
+.orbitLabel b {
+  background: #12805c;
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  box-shadow: 0 0 0 3px #12805c19;
+}
+.orbitLabel:is(:hover, [aria-pressed="true"]) {
+  background: #174333;
+  color: #fff;
+}
+.orbitLabel[aria-pressed="true"] b {
+  background: #75e9ac;
+}
+.telemetry {
+  top: 45%;
+  right: 3.7%;
+  width: clamp(180px, 16vw, 222px);
+}
+@media (max-width: 950px) {
+  .orbitLabel {
+    top: calc(var(--sy) + 5.6vw);
+  }
+  .telemetry {
+    font-size: 12px;
+    padding: 10px 13px;
+    right: 2%;
+    top: 46%;
+  }
+}
+@media (max-width: 700px) {
+  .studio.on .lead {
+    top: 14%;
+  }
+  .studio.on .lead h1 {
+    margin: 13px auto;
+  }
+  .studio.on .lead p {
+    margin-bottom: 14px;
+  }
+  .orbitLabel {
+    top: calc(var(--sy) + 9.8vw);
+    font-size: 10px;
+    padding: 4px 8px;
+  }
+  .objectNames {
+    bottom: 10%;
+  }
+  .telemetry {
+    right: auto;
+    left: 3%;
+    top: 54%;
+    translate: 0;
+    width: 46%;
+    max-width: 192px;
+    font-size: 11px;
+    padding: 7px 11px;
+    border-radius: 14px;
+  }
+  .telemetry div {
+    padding: 2px 0;
+  }
+  .telemetry small,
+  .telemetry strong {
+    margin: 3px 0;
+  }
+}
+@media (max-width: 700px) and (max-height: 760px) {
+  .studio.on .lead h1 {
+    font-size: 40px;
+    margin: 10px auto;
+  }
+  .studio.on .lead p {
+    font-size: 14px;
+  }
+  .studio.on .lead {
+    top: 13%;
   }
 }

@@ -3,7 +3,7 @@ import { ArrowRight, RotateCcw } from "lucide-react";
 import * as T from "three";
 import { models, pad, sealStart, wallZ } from "./models";
 
-type Mode = "rest" | "drag" | "scan" | "wall" | "home";
+type Mode = "rest" | "drag" | "returning" | "wall_lean";
 const clamp = T.MathUtils.clamp;
 function mount(
   canvas: HTMLCanvasElement,
@@ -22,6 +22,8 @@ function mount(
   const software =
     !!ext &&
     /swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+  r.toneMapping = T.ACESFilmicToneMapping;
+  r.toneMappingExposure = 0.93;
   r.shadowMap.enabled = true;
   r.shadowMap.type = T.PCFShadowMap;
   r.transmissionResolutionScale = software ? 0.32 : 0.56;
@@ -36,7 +38,6 @@ function mount(
     W = 16,
     H = 10,
     center = 0.754,
-    elapsed = 0,
     idle = 0;
   const redraw = () => {
     idle = 0;
@@ -48,7 +49,8 @@ function mount(
     seal,
     rotors,
     blur,
-    scan,
+    sky,
+    alt,
     groundD,
     groundQ,
     backD,
@@ -57,7 +59,9 @@ function mount(
   } = models(scene, r, redraw, software);
   drone.position.copy(pad);
   seal.position.copy(sealStart);
+  seal.rotation.order = "YXZ";
   seal.rotation.y = -0.48;
+  canvas.dataset.drone = "rest";
   land.rotation.y = -Math.PI / 4;
   const tilt = 0.386,
     cos = Math.cos(tilt),
@@ -66,9 +70,22 @@ function mount(
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    W = Math.max(16, (9.1 * w) / h);
+    W = w <= 700 ? 14.65 : Math.min(23, Math.max(16, (9.1 * w) / h));
     H = (W * h) / w;
-    center = w < 700 ? 0.739 : 0.757;
+    center = w <= 700 ? 0.773 : 0.757;
+    const small = w <= 700,
+      sx = small ? 0.773 : 0.868,
+      sy = small ? 0.58 : 0.307;
+    const sat = sky.satellite;
+    sat.scale.setScalar(W * (small ? 0.105 : 0.055));
+    sat.position.set(
+      (sx - 0.5) * W,
+      ((center - sy) * H - 0.55 * sin) / cos,
+      -0.55,
+    );
+    canvas.parentElement!.style.setProperty("--sx", sx * 100 + "%");
+    canvas.parentElement!.style.setProperty("--sy", sy * 100 + "%");
+
     camera.left = -W / 2;
     camera.right = W / 2;
     camera.top = H * center;
@@ -101,8 +118,10 @@ function mount(
     }
   });
   view.observe(canvas);
+  let active = false,
+    pointerId = -1;
   let dm: Mode = "rest",
-    qm: Mode = "rest",
+    qm: "rest" | "home" | "drag" | "wall" | "fall" = "rest",
     grab = "",
     pending = "",
     hint = false,
@@ -139,25 +158,27 @@ function mount(
   }
   function change(next: Mode) {
     dm = next;
-    notify(next === "scan");
+
     canvas.dataset.drone = next;
     redraw();
   }
   function home() {
     const here = drone.position.clone(),
-      high = Math.max(here.y, here.x > -3.6 ? 3.15 : 1.35);
+      high = Math.max(here.y, here.x > -3.6 ? 3.85 : 1.35);
     curve = new T.CubicBezierCurve3(
       here,
       new T.Vector3(here.x, high + 0.48, here.z * 0.6),
-      new T.Vector3(pad.x + 0.48, high, 1.22),
+      new T.Vector3(pad.x + (here.x - pad.x) * 0.12, high, 0.74),
       new T.Vector3(pad.x, 0.42, pad.z),
     );
     progress = 0;
-    change("home");
+    change("returning");
   }
   function action(s: string) {
     touched();
     if (s === "reset") {
+      canvas.style.touchAction = "auto";
+      canvas.style.cursor = "default";
       if (dm !== "rest") home();
       qm = "home";
       angle = 0;
@@ -166,15 +187,19 @@ function mount(
       vq.set(0, 0, 0);
       grab = "";
     }
-    if (s === "scan") {
-      if (dm === "scan") home();
-      else {
-        change("scan");
-        aimD.set(0, 3.08, 0);
+    if (s === "satellite" || s === "reset" || s === "drone") {
+      active = s === "satellite" && !active;
+      notify(active);
+      sky.shake(0);
+    }
+    if (s === "drone") {
+      if (dm === "rest") {
+        drone.position.y = 0.18;
       }
+      home();
     }
     if (s === "qr") {
-      document.getElementById("mense")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("pazar")?.scrollIntoView({ behavior: "smooth" });
     }
     if (s === "land")
       document.getElementById("yontem")?.scrollIntoView({ behavior: "smooth" });
@@ -188,11 +213,17 @@ function mount(
     );
     ray.setFromCamera(pointer, camera);
     if (y - rect.top < 0.1 * rect.height) return "";
-    const h = ray.intersectObjects([drone, seal, land], true)[0];
+    const h = ray.intersectObjects([sky.satellite, drone, seal, land], true)[0];
     if (!h) return "";
     let o = h.object;
     while (o.parent && o.parent !== scene) o = o.parent;
-    return o === drone ? "drone" : o === seal ? "qr" : "land";
+    return o === sky.satellite
+      ? "satellite"
+      : o === drone
+        ? "drone"
+        : o === seal
+          ? "qr"
+          : "land";
   }
   function press(e: PointerEvent) {
     if (grab || !e.isPrimary || e.button !== 0) return;
@@ -200,7 +231,13 @@ function mount(
     if (!grab) return;
     canvas.style.touchAction = "none";
     touched();
+    pointerId = e.pointerId;
     canvas.setPointerCapture(e.pointerId);
+    if (grab === "drone") {
+      active = false;
+      notify(false);
+    }
+
     canvas.style.cursor = "grabbing";
     down.set(e.clientX, e.clientY);
     last.copy(down);
@@ -209,6 +246,7 @@ function mount(
     redraw();
   }
   function move(e: PointerEvent) {
+    if (grab && pointerId !== e.pointerId) return;
     const x = e.clientX,
       y = e.clientY;
     if (!grab) {
@@ -238,26 +276,20 @@ function mount(
       return;
     }
     if (grab === "drone") {
-      const atField = Math.abs(X) < 2.85 && rise < 3.24 && Y < 0.86;
-      const atWall =
-        !atField && Math.abs(X) > 2.85 && rise > 1.37 && rise < 2.98;
-      pending = atField ? "scan" : atWall ? "wall" : "";
-      if (atField) {
-        aimD.set(0, 3.08, 0);
-        change("scan");
-      } else {
-        change(atWall ? "wall" : "drag");
-        const z = atWall ? wallZ + 1.63 : clamp(-rise * 0.42, -1.86, 1.35);
-        aimD.set(
-          clamp(X, -W / 2 + 1.79, W / 2 - 1.79),
-          atWall
-            ? 0.53
-            : clamp((rise + z * sin) / cos, 0.44, H * center - 0.98),
-          z,
-        );
-      }
+      // The narrow plaster seam is the only docking zone. Never target the field.
+      const contact = Math.abs(X) > 3.6 && Math.abs(rise - -wallZ * sin) < 0.19;
+      pending = contact ? "wall" : "";
+      change("drag");
+      const z = contact ? wallZ + 1.63 : clamp(-rise * 0.42, -1.86, 1.35);
+      aimD.set(
+        clamp(X, -W / 2 + 1.79, W / 2 - 1.79),
+        clamp((rise + z * sin) / cos, 0.44, H * center - 0.98),
+        z,
+      );
+    } else if (grab === "satellite") {
+      sky.shake(((x - down.x) * 0.85 + (down.y - y) * 0.65) / 100);
     } else {
-      pending = rise > 1.32 && rise < 3.48 ? "wall" : "";
+      pending = Math.abs(X) > 3.45 && rise > 1.26 && rise < 3.24 ? "wall" : "";
       qm = "drag";
       const z = pending
         ? wallZ + 1.43
@@ -273,25 +305,34 @@ function mount(
     }
     redraw();
   }
-  function release(e: PointerEvent) {
-    if (!grab) return;
+  function release(e?: PointerEvent) {
+    if (!grab || (e && pointerId !== e.pointerId)) return;
     const target = grab;
+    const cancelled = !e || e.type !== "pointerup";
     grab = "";
+    pointerId = -1;
     canvas.style.cursor = "grab";
     canvas.style.touchAction = "auto";
-    if (!hint) {
-      action(target === "drone" ? "scan" : target);
+    sky.shake(0);
+    if (!hint && !cancelled) {
+      action(target);
       return;
     }
-    if (target === "drone" && pending !== "scan" && pending !== "wall") home();
+    if (target === "drone") {
+      if (pending === "wall" && !cancelled) {
+        aimD.y = 0.54;
+        aimD.z = wallZ + 1.63;
+        change("wall_lean");
+      } else home();
+    }
     if (target === "qr") {
-      qm = pending === "wall" ? "wall" : "rest";
+      qm = pending === "wall" && !cancelled ? "wall" : "fall";
       vq.y = Math.min(vq.y, 0);
       vq.clampLength(0, 5);
-      redraw();
     }
     redraw();
   }
+  const detach = () => release();
   // Prevent native panning only for a ray intersection. Empty canvas remains scrollable.
   function touch(e: TouchEvent) {
     if (
@@ -305,19 +346,21 @@ function mount(
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("lostpointercapture", release);
+  window.addEventListener("blur", detach);
   canvas.addEventListener("webglcontextlost", lose);
-  function update(dt: number) {
-    elapsed += dt;
+  function update(dt: number, publish: boolean) {
+    sky.tick(dt, active);
     const d = drone.position,
       q = seal.position;
     const leaning = qm === "wall",
       target = leaning ? (75 * Math.PI) / 180 : 0;
-    leanV += ((target - lean) * 104 - leanV * 16) * dt;
-    lean = clamp(lean + leanV * dt, 0, 1.33);
+    leanV += ((target - lean) * 104 - leanV * 13) * dt;
+    lean = clamp(lean + leanV * dt, 0, 1.39);
     spin *= Math.exp(-6 * dt);
     seal.rotation.y += spin * dt;
     seal.rotation.y +=
-      ((leaning ? 0 : qm === "home" ? -0.48 : seal.rotation.y) -
+      ((leaning ? -0.31 : qm === "home" ? -0.48 : seal.rotation.y) -
         seal.rotation.y) *
       (1 - Math.exp(-11 * dt));
     seal.rotation.x = lean;
@@ -330,9 +373,13 @@ function mount(
       aimQ.z = wallZ + rear;
       aimQ.y = bottom;
     }
-    if (qm !== "rest") {
+    if (qm !== "rest" && qm !== "fall") {
       spring(q, aimQ, vq, qm === "drag" ? 11 : 8, dt);
-      if (qm === "home" && q.distanceTo(sealStart) < 0.012) qm = "rest";
+      if (qm === "home" && q.distanceTo(sealStart) < 0.012) {
+        qm = "rest";
+        q.copy(sealStart);
+        vq.setScalar(0);
+      }
     } else {
       vq.y -= 9.81 * dt;
       const friction = Math.exp(-(q.y <= bottom + 0.01 ? 12 : 3) * dt);
@@ -340,15 +387,40 @@ function mount(
       vq.z *= friction;
       q.addScaledVector(vq, dt);
     }
+    // Transform into the parcel frame and sample the actual terraced height.
+    const c = Math.cos(land.rotation.y),
+      s = Math.sin(land.rotation.y);
+    const u = q.x * c - q.z * s,
+      v = q.x * s + q.z * c;
+    const edge = Math.max(Math.abs(u), Math.abs(v));
+    const support = alt(clamp(u, -2.17, 2.17), clamp(v, -2.17, 2.17));
     const floor =
-      Math.abs(q.x) + Math.abs(q.z) < 4.94
-        ? Math.abs(q.x) < 2.85
-          ? 2.01
-          : 1.12
-        : 0;
-    if (q.y < bottom + floor) {
+      leaning || qm === "home"
+        ? 0
+        : edge <= 2.17
+          ? support
+          : edge < 3.48
+            ? 1 - T.MathUtils.smoothstep(edge, 2.17, 3.48)
+            : 0;
+    if (q.y <= bottom + floor + 0.001) {
       q.y = bottom + floor;
+      if (qm === "fall" && floor > 0) {
+        // Resolve downhill, favoring the right edge on a flat terrace. Keep a
+        // minimum outward acceleration so a plateau cannot trap a resting seal.
+        const dx =
+          alt(u + 0.06 * c, v + 0.06 * s) - alt(u - 0.06 * c, v - 0.06 * s);
+        const dir = Math.abs(q.x) > 0.15 ? Math.sign(q.x) : dx > 0 ? -1 : 1;
+        vq.x =
+          dir *
+          Math.max(0.9, dir * vq.x + (6 + Math.min(3, Math.abs(dx) * 65)) * dt);
+        vq.z += Math.sign(q.z || 1) * 1.3 * dt;
+        spin = dir * 0.6;
+      }
       vq.y = vq.y < -0.45 ? -vq.y * 0.12 : Math.max(0, vq.y);
+      if (qm === "fall" && !floor && vq.length() < 0.04 && lean < 0.002) {
+        qm = "rest";
+        vq.setScalar(0);
+      }
     }
     q.z = clamp(q.z, wallZ + rear, 2.52);
     q.x = clamp(q.x, -W / 2 + 1.49, W / 2 - 1.49);
@@ -364,7 +436,7 @@ function mount(
       q.z = wallZ + rear;
     }
     const old = d.clone();
-    if (dm === "home" && curve) {
+    if (dm === "returning" && curve) {
       progress += dt;
       if (progress < 1.65)
         curve.getPoint(0.5 - 0.5 * Math.cos((Math.PI * progress) / 1.65), d);
@@ -383,12 +455,6 @@ function mount(
         }
       }
     } else if (dm !== "rest") {
-      if (dm === "scan")
-        aimD.set(
-          0.32 * Math.sin(elapsed * 0.91),
-          3.08 + 0.048 * Math.sin(2 * elapsed),
-          0.1,
-        );
       spring(d, aimD, vd, dm === "drag" ? 20 : 10, dt);
     }
     // Keep the landing zone clear of a sliding seal.
@@ -397,7 +463,12 @@ function mount(
       vq.z = 0;
     }
     const near = Math.hypot(q.x - d.x, q.z - d.z);
-    if (near < 2.65 && q.y < d.y + 1.1 && dm !== "rest")
+    if (
+      near < 2.65 &&
+      q.y < d.y + 1.1 &&
+      dm !== "rest" &&
+      (dm !== "returning" || progress < 1.5)
+    )
       d.y = Math.max(d.y, q.y + bottom + 0.23);
     if (Math.abs(d.x) + Math.abs(d.z) < 4.77 && Math.abs(d.x) < 4.3)
       d.y = Math.max(d.y, Math.min(2.18, (4.3 - Math.abs(d.x)) * 1.32));
@@ -411,7 +482,7 @@ function mount(
       (clamp((-(d.x - old.x) / dt) * 0.036, -0.28, 0.28) - bank) *
       (1 - Math.exp(-7 * dt));
     yaw +=
-      ((dm === "wall"
+      ((dm === "wall_lean"
         ? -0.24
         : clamp(((d.z - old.z) / dt) * 0.045, -0.21, 0.21)) -
         yaw) *
@@ -419,11 +490,10 @@ function mount(
     drone.rotation.set(yaw, 0.34 + bank * 0.49, bank);
     rotors.forEach((rot, i) => {
       if (flying)
-        rot.rotation.y += (i % 2 ? 1 : -1) * dt * (dm === "home" ? 69 : 48);
+        rot.rotation.y +=
+          (i % 2 ? 1 : -1) * dt * (dm === "returning" ? 69 : 48);
     });
     blur.opacity = flying ? 0.21 : 0;
-    scan.visible = dm === "scan" && Math.abs(d.x) < 1.58;
-    scan.position.set(d.x, d.y - 0.86, d.z + 0.42 * Math.sin(2 * elapsed));
     land.rotation.y +=
       (-Math.PI / 4 + angle + hover - land.rotation.y) *
       (1 - Math.exp(-7 * dt));
@@ -438,6 +508,17 @@ function mount(
       0.69 * Math.exp(-Math.max(0, q.z - wallZ - rear) * 4);
     backD.position.set(d.x, d.y + 0.44, wallZ + 0.01);
     backD.material.opacity = 0.65 * Math.exp(-(d.z - wallZ - 1.62) * 3);
+    if (!publish) return;
+    canvas.dataset.satellite = active ? "on" : "off";
+    canvas.dataset.tilt = (
+      Math.abs(sky.tilt()) < 0.0005 ? 0 : sky.tilt()
+    ).toFixed(3);
+    canvas.dataset.high = String(dm === "returning" && d.y > 2.7);
+    canvas.dataset.moved = String(
+      qm !== "rest" || q.distanceTo(sealStart) > 0.12,
+    );
+    canvas.dataset.qx = q.x.toFixed(2);
+    canvas.dataset.x = d.x.toFixed(2);
     canvas.dataset.seal = qm;
     canvas.dataset.wallGap = (q.z - wallZ - rear).toFixed(3);
     canvas.dataset.groundGap = (q.y - bottom).toFixed(3);
@@ -457,15 +538,19 @@ function mount(
   function draw(now: number) {
     frame = 0;
     if (!live || dead) return;
-    const delta = Math.min(0.35, (now - start) / 1000);
+    const delta = start ? Math.min(0.35, (now - start) / 1000) : 1 / 60;
     start = now;
-    for (let i = 0; i < Math.ceil(delta * 120); i++)
-      update(delta / Math.ceil(delta * 120));
+    const steps = Math.ceil(delta * 120);
+    for (let i = 0; i < steps; i++) update(delta / steps, i === steps - 1);
     r.render(scene, camera);
     idle += delta;
     if (
       grab ||
-      dm !== "rest" ||
+      sky.moving() ||
+      active ||
+      dm === "returning" ||
+      qm === "fall" ||
+      qm === "home" ||
       idle <
         (Math.abs(angle + hover - Math.PI / 4 - land.rotation.y) > 0.001 ||
         qm !== "rest" ||
@@ -475,6 +560,7 @@ function mount(
           : 0.02)
     )
       frame = requestAnimationFrame(draw);
+    else start = 0;
   }
   return {
     action,
@@ -488,6 +574,8 @@ function mount(
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", release);
       canvas.removeEventListener("pointercancel", release);
+      canvas.removeEventListener("lostpointercapture", release);
+      window.removeEventListener("blur", detach);
       canvas.removeEventListener("webglcontextlost", lose);
       scene.traverse((o) => {
         if (o instanceof T.Mesh) {
@@ -567,6 +655,15 @@ export default function Studio() {
       </div>
       {enabled && (
         <>
+          <button
+            type="button"
+            className="orbitLabel"
+            aria-pressed={analysis}
+            onClick={() => api.current?.action("satellite")}
+          >
+            <b />
+            {analysis ? "Taramayı kapat" : "Uydu taraması"}
+          </button>
           <div className="objectNames">
             {[
               "02 · Otonom Drone",
@@ -575,7 +672,7 @@ export default function Studio() {
             ].map((v, i) => (
               <button
                 key={v}
-                onClick={() => api.current?.action(["scan", "land", "qr"][i])}
+                onClick={() => api.current?.action(["drone", "land", "qr"][i])}
               >
                 {v}
               </button>
