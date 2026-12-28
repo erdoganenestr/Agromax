@@ -165,13 +165,13 @@ export function Market() {
     return () => o.disconnect();
   }, []);
   const [i, set] = useState(0),
-    [n, bid] = useState(0),
+    [n, bid] = useState(2),
     [time, t] = useState(48),
     [step, advance] = useState(0);
   useEffect(() => {
     if (i || step || !time || !visible) return;
     const timer = setTimeout(() => {
-      if ((time === 43 && n === 0) || (time === 35 && n === 1)) {
+      if ((time === 43 && n === 2) || (time === 35 && n === 3)) {
         bid(n + 1);
         t(time + 30);
       } else t(time - 1);
@@ -181,7 +181,7 @@ export function Market() {
   function reset(j: number) {
     set(j);
     advance(0);
-    bid(0);
+    bid(2);
     t(48);
   }
   return (
@@ -195,7 +195,7 @@ export function Market() {
       </h2>
       <Choices list={modes} i={i} set={reset} />
       <div className="split">
-        <Scene trade k={i + step} />
+        <Scene trade k={step} />
         <div className="sale">
           <small>Simülasyon　/　{modes[i]}</small>
           <h3>

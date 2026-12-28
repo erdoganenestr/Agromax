@@ -34,7 +34,7 @@ try {
           .data.some((x) => x > 0),
       ),
     );
-    assert.equal(await p.locator(".stage>svg").count(), 2);
+    assert.equal(await p.locator(".stage .plate img").count(), 2);
     assert.equal(await p.locator(".universe details").count(), 15);
     for (const s of [
       ".mobileTabs button",

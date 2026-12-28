@@ -45,3 +45,9 @@ Fiziksel GPU akıcılığını ayrıca gerçek cihazda ölçün. Bulut makinesin
 - Form gönderim yapmaz. E-posta taslağında alıcı kullanıcı tarafından belirlenir.
 - Drone, ticaret, Filiz AI, QR ve rapor verileri örnek amaçlıdır. Gerçek uçuş, ödeme, model çıkarımı veya imzalı belge üretimi yapılmaz.
 - Arazi dokusu için Python, NumPy, SciPy, Pillow ile scripts/arazi.py çalıştırılabilir. PDF için ReportLab, Pillow ve DejaVu Sans ile scripts/rapor.py çalıştırın. Önizlemeler için pdftoppm -scale-to 850 -png public/analiz.pdf public/rapor/s kullanın.
+
+## Sinematik sahneler
+
+`node scripts/cinema.mjs` ile 1440×900, 1280×720 ve 390×844 ekranlarda kamera, uçuş planı, ürün kartları, iki bölüm geçişi ve B2B emanet adımını kontrol edin. Görüntüleri OUT dizininde bulabilirsiniz. Hareket azaltma tercihi açıkken sabit sahneler ve SVG rotaları kullanılır.
+
+Drone, hasat, parsel ve ticaret görselleri bu site için yapay zekâyla üretilmiş WebP dosyalarıdır. Görseller gerçek saha verisi değildir. Uçuş planı ve ticaret hareketleri Three.js ile simüle edilir.

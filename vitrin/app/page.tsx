@@ -34,6 +34,7 @@ import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Globe from "./globe";
+import { Chapter } from "./scenes";
 import { Flight, Market, Universe, People, Report, Matrix } from "./v2";
 const nav = [
     "Problem",
@@ -318,7 +319,7 @@ function Hero() {
           <div className={"map map" + tab}>
             <svg viewBox="0 0 1500 850" preserveAspectRatio="none">
               <polygon
-                points="495,44 1209,432 1005,806 291,418"
+                points="174,30 1390,263 1282,788 77,554"
                 fill="#5afd752f"
                 stroke="#f7ffbe"
                 strokeWidth="6"
@@ -1119,7 +1120,7 @@ function Final({ pack, pick }: { pack: number; pick: (n: number) => void }) {
               [
                 "Form bilgileri tarayıcınızda işlenir. E-posta uygulamasına aktardığınız bilgileri göndermeden önce alıcıyı denetleyin.",
                 "DINOv2 ve RF-DETR Small · Apache-2.0. FloodNet · CDLA-Permissive-1.0. Instrument Sans · SIL OFL. Simgeler · Lucide (ISC).",
-                "Arazi, parsel, diyagram ve küre görselleri bu tanıtım için kodla üretildi. Gerçek uydu ölçümü içermez.",
+                "Drone, buğday, parsel ve silo sahnelerinde yapay zekâyla üretilmiş temsili görseller kullanıldı. Rotalar, ağlar ve küreler kodla çizildi. Gerçek saha ölçümü içermez.",
               ][legal]
             }
           </p>
@@ -1158,8 +1159,121 @@ export default function Home() {
       pin("#problem", 3, A);
 
       if (!reduce) {
+        gsap.utils.toArray<HTMLElement>(".chapter").forEach((el, index) => {
+          const q = gsap.utils.selector(el);
+          const tl = gsap.timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: el,
+              start: "top 88%",
+              end: "bottom top",
+              scrub: 0.38,
+            },
+          });
+          tl.fromTo(
+            q(".frame"),
+            { clipPath: "inset(11% 8% round 52px)" },
+            { clipPath: "inset(0% 0% round 0px)", duration: 0.31 },
+            0,
+          )
+            .fromTo(
+              q("img"),
+              { scale: index ? 1.04 : 1.32, yPercent: index ? -4 : 6 },
+              {
+                scale: index ? 1.28 : 1.02,
+                yPercent: index ? 6 : -4,
+                duration: 1,
+              },
+              0,
+            )
+            .fromTo(
+              q(".caption"),
+              { y: 75, autoAlpha: 0 },
+              { y: 0, autoAlpha: 1, duration: 0.18 },
+              0.18,
+            )
+            .to(q(".caption"), { y: -56, autoAlpha: 0, duration: 0.12 }, 0.64)
+            .fromTo(
+              q(".reel"),
+              { scaleX: 0 },
+              { scaleX: 1, duration: 0.46 },
+              0.27,
+            )
+            .to(q(".frame"), { yPercent: 12, duration: 0.24 }, 0.76);
+        });
+        gsap.fromTo(
+          ".hero .planet .globe",
+          { rotation: 0 },
+          {
+            rotation: 19,
+            ease: "none",
+            scrollTrigger: {
+              trigger: ".hero",
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.45,
+            },
+          },
+        );
+        gsap.fromTo(
+          ".silver",
+          { scale: 0.76, rotation: -16 },
+          {
+            scale: 1.09,
+            rotation: 23,
+            ease: "none",
+            scrollTrigger: {
+              trigger: "#problem",
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.5,
+            },
+          },
+        );
+        gsap.utils.toArray<HTMLElement>(".universe").forEach((row) => {
+          gsap.from(row.children, {
+            y: 48,
+            stagger: 0.09,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: row,
+              start: "top 92%",
+              end: "top 35%",
+              scrub: 0.35,
+            },
+          });
+        });
+        gsap.from(".end .globe", {
+          scale: 0.64,
+          rotation: -34,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".end",
+            start: "top bottom",
+            end: "center center",
+            scrub: 0.5,
+          },
+        });
+        const media = gsap.matchMedia();
+        media.add("(min-width: 980px) and (min-height: 740px)", () => {
+          gsap.utils
+            .toArray<HTMLElement>(".core .exhibit")
+            .slice(0, -1)
+            .forEach((card, i) => {
+              gsap.to(card, {
+                scale: 0.93,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: card.nextElementSibling,
+                  start: "top 80%",
+                  end: "top " + (118 + i * 12) + "px",
+                  scrub: true,
+                },
+              });
+            });
+        });
         gsap.utils
-          .toArray<HTMLElement>(".exhibit,.universe,.stage,.people article")
+          .toArray<HTMLElement>(".universe,.stage,.people article")
           .forEach((el) =>
             gsap.from(el, {
               y: 40,
@@ -1235,7 +1349,9 @@ export default function Home() {
           ))}
         </div>
         <Filiz />
+        <Chapter />
         <Flight />
+        <Chapter harvest />
         <Market />
         <Universe />
         <Results />

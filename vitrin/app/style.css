@@ -465,7 +465,7 @@ em {
 .curtain,
 .mesh,
 .radar {
-  background: center/cover url("/Agromax/arazi.webp");
+  background: center/cover url("/Agromax/parsel.webp");
   position: relative;
   overflow: hidden;
 }
@@ -652,7 +652,7 @@ h3 {
   box-shadow: 4px 4px 0 #063f2890;
 }
 .cube div:nth-child(2) i {
-  background: center/cover url(/Agromax/arazi.webp);
+  background: center/cover url(/Agromax/parsel.webp);
   opacity: 0.85;
 }
 .cube div:nth-child(3) i {
@@ -697,7 +697,7 @@ h3 {
   color: white;
   background:
     linear-gradient(100deg, #482e1977, #291a12bd),
-    url(/Agromax/arazi.webp) center/cover;
+    url(/Agromax/parsel.webp) center/cover;
   filter: sepia(0.67);
 }
 .lab > div:last-child button:nth-of-type(2) {
@@ -868,7 +868,7 @@ h3 {
 .radar {
   background-image:
     radial-gradient(ellipse, #d97706bf, transparent 63%),
-    url(/Agromax/arazi.webp);
+    url(/Agromax/parsel.webp);
 }
 .radar i {
   position: absolute;
@@ -2297,3 +2297,291 @@ td {
     text-align: right;
   }
 }
+.chapter {
+  height: 198svh;
+  position: relative;
+  background: #061e18;
+}
+.chapter.amber {
+  background: var(--paper);
+}
+.cinema {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  color: white;
+}
+.frame,
+.frame:after,
+.plate,
+.plate > img,
+.plate > div,
+.plate > svg,
+.stage:after {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.frame {
+  z-index: -1;
+  overflow: hidden;
+  background: #0b2116;
+}
+.frame img {
+  width: 100%;
+  height: 112%;
+  object-fit: cover;
+  position: relative;
+  top: -6%;
+}
+.frame:after,
+.stage:after {
+  content: "";
+  background: linear-gradient(
+    180deg,
+    #03150c57,
+    transparent 32%,
+    transparent 50%,
+    #03140df0
+  );
+}
+.caption {
+  position: absolute;
+  left: 6%;
+  bottom: 8%;
+  max-width: 78%;
+  text-shadow: 0 4px 24px #07150f63;
+}
+.caption > div,
+.stage label,
+.stage small,
+.view,
+.cinema a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.caption > div {
+  font-size: clamp(14px, 1.2vw, 19px);
+  font-weight: 510;
+}
+.caption b,
+.stage label i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #71ffc7;
+  box-shadow: 0 0 14px #76fbc5;
+}
+.amber b,
+.supply label i {
+  background: #ffdb8a;
+  box-shadow: 0 0 14px #ffe1aa;
+}
+.caption h2 {
+  font-size: clamp(48px, 6.5vw, 115px);
+  margin: 16px 0;
+}
+.cinema a {
+  position: absolute;
+  bottom: 10%;
+  right: 6%;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  backdrop-filter: blur(12px);
+}
+.cinema a:hover,
+.view:hover {
+  background: white;
+  color: var(--ink);
+}
+.reel {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #78ffc6;
+  transform-origin: left;
+}
+.amber .reel {
+  background: #ffdc91;
+}
+.stage {
+  isolation: isolate;
+  background: #123628;
+  height: clamp(410px, 56svh, 615px);
+  border: 0;
+  box-shadow: 0 22px 56px #041f1933;
+}
+.plate > img {
+  object-fit: cover;
+}
+.plate > div {
+  pointer-events: auto;
+}
+.lens .plate img {
+  animation: approach 14s ease-in-out infinite alternate;
+}
+@keyframes approach {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.085);
+  }
+}
+.stage:after {
+  background: linear-gradient(
+    #08151295,
+    transparent 24%,
+    transparent 70%,
+    #01120be0
+  );
+}
+.stage label,
+.stage small,
+.view {
+  z-index: 2;
+  color: white;
+  text-shadow: 0 1px 6px #03160e88;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.stage label {
+  left: 5%;
+  top: 25px;
+  font-weight: 580;
+}
+.stage small {
+  left: 5%;
+  bottom: 24px;
+  font-size: 13px;
+}
+.stage small svg {
+  color: #90ffca;
+}
+.view {
+  position: absolute;
+  right: 4%;
+  top: 16px;
+  background: #0e1d1782;
+  backdrop-filter: blur(14px);
+  border: 1px solid #fff6;
+  border-radius: 30px;
+  padding: 8px 13px;
+  font-size: 13px;
+}
+#drone {
+  background: linear-gradient(#061e18, #071914);
+}
+#drone .block {
+  border: 0;
+}
+#drone .cta + p {
+  margin-top: 14px;
+  font-size: 15px;
+}
+#pazar .split {
+  grid-template-columns: 54% 43%;
+}
+.supply .plate {
+  width: 100%;
+  height: 100%;
+}
+.supply .plate img {
+  object-position: 50% 54%;
+}
+.supply small svg {
+  color: #ffda8d;
+}
+#pazar .sale {
+  box-shadow: 0 20px 70px #1932230b;
+}
+@media (min-width: 980px) and (min-height: 740px) and (prefers-reduced-motion: no-preference) {
+  .core {
+    display: block;
+    perspective: none;
+  }
+  .core .exhibit {
+    position: sticky;
+    top: 110px;
+    margin-bottom: 12svh;
+    transform-origin: center top;
+    border: 1px solid #dce5db;
+    box-shadow: 0 -12px 60px #0a372018;
+  }
+  .core .exhibit:nth-child(2) {
+    top: 122px;
+  }
+  .core .exhibit:nth-child(3) {
+    top: 134px;
+  }
+  .core .exhibit:nth-child(4) {
+    top: 146px;
+  }
+}
+@media (max-width: 700px) {
+  .chapter {
+    height: 167svh;
+  }
+  .cinema a {
+    width: 40px;
+    height: 40px;
+    bottom: 8%;
+  }
+  .caption {
+    max-width: 82%;
+    bottom: 12%;
+  }
+  .caption h2 {
+    font-size: 12vw;
+  }
+  .pine .frame img {
+    height: 78%;
+    top: 0;
+    mask-image: linear-gradient(black 72%, transparent);
+  }
+  .amber .frame img {
+    object-position: 60% center;
+  }
+  .stage {
+    height: clamp(285px, 82vw, 400px);
+    border-radius: 22px;
+  }
+  .stage label,
+  .stage small {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .view {
+    font-size: 11px;
+    padding: 7px 9px;
+    gap: 5px;
+  }
+  #drone .stage {
+    margin-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chapter {
+    height: auto;
+  }
+  .cinema {
+    position: relative;
+    height: 76svh;
+  }
+  .reel {
+    display: none;
+  }
+}
+@media(min-width:931px){
+#pazar .sale{padding:clamp(24px,2.4vw,42px)}
+.sale .offer{padding:6px 0}
+}
+header:before{background:linear-gradient(#10241a19,transparent)}

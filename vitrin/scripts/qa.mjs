@@ -40,7 +40,7 @@ try {
     async function snap(name, s) {
       if (s) await at(s);
       if (["drone", "pazar"].includes(name)) {
-        await p.waitForSelector("#" + name + " .stage canvas");
+        await p.waitForSelector("#" + name + " .stage .plate img");
         await p.waitForTimeout(700);
       }
       await p.screenshot({ path: dest + "/" + width + "-" + name + ".png" });
