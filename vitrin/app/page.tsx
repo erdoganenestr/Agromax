@@ -34,15 +34,27 @@ import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Globe from "./globe";
+import { Flight, Market, Universe, People, Report, Matrix } from "./v2";
 const nav = [
     "Problem",
-    "Yöntem",
+    "Tarım",
+    "Drone",
+    "Pazar",
     "Platform",
     "Teknoloji",
     "Sonuçlar",
     "Paketler",
   ],
-  ids = ["problem", "yontem", "platform", "teknoloji", "sonuclar", "paketler"];
+  ids = [
+    "problem",
+    "yontem",
+    "drone",
+    "pazar",
+    "platform",
+    "teknoloji",
+    "sonuclar",
+    "paketler",
+  ];
 const num = (i: number) => "0" + (i + 1);
 function Logo() {
   return (
@@ -176,6 +188,7 @@ function Spark({ i }: { i: number }) {
   );
 }
 function Hero() {
+  const [panel, showPanel] = useState(0);
   const [mode, m] = useState(0),
     [step, s] = useState(0),
     [tab, t] = useState(0),
@@ -210,7 +223,14 @@ function Hero() {
           bir saha kararına dönüştürür.
         </p>
       </div>
-      <div className="bento">
+      <div className="mobileTabs">
+        <Tabs
+          items={["Küre", "Otonom akış", "Analitik"]}
+          value={panel}
+          set={showPanel}
+        />
+      </div>
+      <div className="bento" data-panel={panel}>
         <div>
           <div className={"planet " + (big ? "big" : "")} data-mode={mode}>
             <div className="head">
@@ -267,7 +287,7 @@ function Hero() {
                     {num(i)} <em>/ 05</em>
                   </small>
                   <strong>{v}</strong>
-                  {i === step && <sub>{notes[i]}</sub>}
+                  <sub hidden={i !== step}>{notes[i]}</sub>
                 </div>
                 {i === step ? (
                   <span className="pulse" />
@@ -393,7 +413,9 @@ function Problem({ i }: { i: number }) {
     <section id="problem" className="track">
       <div className="pin wrap split">
         <div>
-          <Tag>01　/　{["Sorun", "Kırılma", "Eyleme geçen sistem"][i]}</Tag>
+          <Tag>
+            Problem　/　{["Sorun", "Kırılma", "Eyleme geçen sistem"][i]}
+          </Tag>
           <div className="copy" key={i}>
             <h2>
               {problem[i][0]} <span>{problem[i][1]}</span>
@@ -428,7 +450,7 @@ function Method() {
     [d, depth] = useState(1);
   return (
     <section id="yontem" className="wrap block">
-      <Tag>02　/　Yöntem ve bilim</Tag>
+      <Tag>01　/　Tarım zekâsı ve dijital ikiz</Tag>
       <div className="split">
         <div>
           <h2>
@@ -487,7 +509,7 @@ function Method() {
 function Diagrams() {
   return (
     <section className="strip wrap">
-      <Tag>03　/　Nasıl çalışır?</Tag>
+      <Tag>Yöntem　/　Nasıl çalışır?</Tag>
       <h2>
         Tarlada <span>bir karar döngüsü.</span>
       </h2>
@@ -557,10 +579,12 @@ function Diagrams() {
 }
 const modules = [
   [
-    "4D Fizik İkizi & Zaman Makinesi",
+    "4D Fizik İkizi ve Savaş Odası",
     "Sulama saatini değiştirin. Yüzeyde kalan suyu ve drenajı ana sezonla karşılaştırın.",
     "Ana sezon",
-    "Dal − Ana sezon",
+    "Sıcak hava dalgası",
+    "12 mm gece sulama",
+    "Fark",
   ],
   [
     "Görüntü & Öğrenen ML Stüdyosu",
@@ -580,37 +604,40 @@ const modules = [
     "Saatlik üretim",
     "Maliyet şelalesi",
   ],
-  [
-    "Saha Mesh, Filo & Canlı Keşif",
-    "LoRaWAN rölesi kesildiğinde yedek rotaya geçin. Beş araçlık filodan bir drone seçip üç boyutlu keşif rotasını onaylayın.",
-    "Ana rota",
-    "Yedek rota",
-  ],
-  [
-    "Doğrulanmış B2B Pazar & Makro Kuraklık",
-    "Açık artırma tekliflerini emanet ödemesi ve yapay zekâ moderasyonu v2 ile denetleyin. Havza rezervini rekolte tahminine bağlayın.",
-    "Açık artırma",
-    "Havza rezervi",
-  ],
 ];
 function Exhibit({ i }: { i: number }) {
   const [j, set] = useState(0),
-    [x, slide] = useState(54),
-    [ok, approve] = useState(false);
+    [x, slide] = useState(54);
   const m = modules[i];
   return (
     <div className="exhibit split" key={i}>
       <div>
-        <Tag>{num(i)} / 06　·　Simülasyon</Tag>
+        <Tag>{num(i)} / 04　·　Simülasyon</Tag>
         <h3>{m[0]}</h3>
         <p>{m[1]}</p>
+        {i === 1 && (
+          <div className="tasks">
+            {[
+              "Yabancı ot",
+              "Su basması",
+              "Bitki örtüsü",
+              "Toprak",
+              "Gölge",
+              "Stres alanı",
+              "Sayım",
+              "Sıra boşluğu",
+            ].map((x) => (
+              <small key={x}>{x}</small>
+            ))}
+            <small>Örnek görevler · Saha onayı bekleniyor</small>
+          </div>
+        )}
         {i !== 1 && (
           <Tabs
             items={m.slice(2)}
             value={j}
             set={(n) => {
               set(n);
-              approve(false);
             }}
           />
         )}
@@ -648,7 +675,7 @@ function Exhibit({ i }: { i: number }) {
                       fill="none"
                     />
                     <path
-                      d={`M12 0v${(j ? 107 : 78) + 26 * Math.sin(n)}m-4 -5 4 5 4 -5`}
+                      d={`M12 0v${[78, 45, 107, 94][j] + 26 * Math.sin(n)}m-4 -5 4 5 4 -5`}
                       stroke="#6edcff"
                       fill="none"
                       strokeDasharray="3 2"
@@ -656,11 +683,18 @@ function Exhibit({ i }: { i: number }) {
                   </g>
                 ))}
               </svg>
-              <span>Yüzey suyu　{j ? "−4" : "12"} mm</span>
-              <span>↓　Drenaj　{j ? "+2" : "3"} mm</span>
+              <span>Yüzey suyu　{["12", "6", "8", "−4"][j]} mm</span>
+              <span>↓　Drenaj　{["3", "1", "5", "+2"][j]} mm</span>
             </div>
             <small>
-              {j ? "Dal · Sulama 06.00" : "Ana sezon · Sulama 12.00"}
+              {
+                [
+                  "Ana sezon · Referans",
+                  "Dal A · Artan buharlaşma",
+                  "Dal B · Sulama 23.00",
+                  "Dal B − Ana sezon",
+                ][j]
+              }
             </small>
           </>
         )}
@@ -732,93 +766,8 @@ function Exhibit({ i }: { i: number }) {
             </small>
           </>
         )}
-        {i === 4 && (
-          <>
-            <div className="mesh">
-              <svg viewBox="0 0 400 180">
-                <path
-                  d={
-                    j
-                      ? "M30 100L180 145L255 80L370 60"
-                      : "M30 100L140 40L255 80L370 60"
-                  }
-                  stroke="#59ffba"
-                  strokeWidth="3"
-                  strokeDasharray="6"
-                  fill="none"
-                />
-                {[
-                  [30, 100],
-                  [140, 40],
-                  [180, 145],
-                  [255, 80],
-                  [370, 60],
-                ].map(([a, b]) => (
-                  <circle
-                    key={a}
-                    cx={a}
-                    cy={b}
-                    r="8"
-                    fill={j && a === 140 ? "orange" : "white"}
-                  />
-                ))}
-              </svg>
-            </div>
-            <select aria-label="Araç" onChange={() => approve(false)}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n}>Drone {n}</option>
-              ))}
-            </select>
-            <button onClick={() => approve(!ok)}>
-              {ok ? "Onayı geri al" : "Keşfi onayla"}
-            </button>
-          </>
-        )}
-        {i === 5 && (
-          <>
-            <ShieldCheck size={50} />
-            <h3>{j ? "Rezerv %42" : "Buğday · 12 ton"}</h3>
-            {j ? (
-              "Rekolte (ton)　 P10 · 9　 P50 · 12　 P90 · 14"
-            ) : (
-              <button onClick={() => approve(!ok)}>
-                {ok
-                  ? "Teklif incelemede · Geri al"
-                  : "Emanet güvenceli teklif oluştur"}
-              </button>
-            )}
-          </>
-        )}
       </div>
     </div>
-  );
-}
-function Platform({ i }: { i: number }) {
-  return (
-    <section className="track" id="platform">
-      <div className="pin">
-        <Globe wave />
-        <div className="wrap relative">
-          <Tag>04　/　Platform　·　55+ çalışma alanı</Tag>
-          <h2>
-            Tek Platform. <span>Sekiz Katman.</span>
-          </h2>
-          <div className="deck">
-            <Exhibit key={i} i={i} />
-          </div>
-          <div className="platformNav">
-            <Pager i={i} n={6} id="platform" />
-            <details>
-              <summary>Sekiz katmanı gör ＋</summary>
-              <p>
-                Gözlem · Veri birleştirme · Fizik ikizi · Görüntü analizi · Risk
-                · Enerji · Saha operasyonları · Ticaret
-              </p>
-            </details>
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }
 const questions = [
@@ -851,7 +800,7 @@ function Filiz() {
   return (
     <section className="wrap block split" id="filiz">
       <div>
-        <Tag>05　/　Filiz AI</Tag>
+        <Tag>Karar desteği　/　Filiz AI</Tag>
         <h2>
           Bir soru.
           <br />
@@ -885,12 +834,7 @@ function Filiz() {
             </article>
           ))}
         </div>
-        <details>
-          <summary>
-            <FileText /> Anlaşılır Analiz · 26 sayfalık PDF　＋
-          </summary>
-          <p>Çiftçi raporundan örnek özet · {answers[i].join(" ")}</p>
-        </details>
+        <Report />
       </div>
     </section>
   );
@@ -977,7 +921,7 @@ function Passport() {
         </div>
         <div className="pass">
           <Logo />
-          <img src="/qr.svg" alt="Örnek parsel kaydı" />
+          <img src="/Agromax/qr.svg" alt="Örnek parsel kaydı" />
           <h3>Parsel 01</h3>Uydu damgası · Kantar fişi 01
           <br />
           Su ve karbon MRV özeti
@@ -985,30 +929,7 @@ function Passport() {
           <small>SHA-256 mühür　/　Simülasyon</small>
         </div>
       </div>
-      <h3>Kimin için?</h3>
-      <div className="four">
-        {[
-          "Danışmanlar",
-          "Kooperatifler",
-          "Tarımsal İşletmeler",
-          "Araştırma & Kurumlar",
-        ].map((v, i) => (
-          <article key={v}>
-            <small>{num(i)}</small>
-            <strong>{v}</strong>
-            <p>
-              {
-                [
-                  "Öneriyi ölçümle gerekçelendirin.",
-                  "Üye ürünlerini partiye bağlayın.",
-                  "Kaynak kullanımını belgeleyin.",
-                  "Saha kayıtlarını karşılaştırın.",
-                ][i]
-              }
-            </p>
-          </article>
-        ))}
-      </div>
+      <People />
     </section>
   );
 }
@@ -1035,11 +956,11 @@ function Prices({ pick }: { pick: (n: number) => void }) {
             {i ? "/ yıl" : "sabit"}
             <p>
               {[
-                "Kullandığın Kadar Öde|Dönemsel gözlem",
-                "Parsel takibi|Sulama planı",
-                "Fizik ikizi|Enerji optimizasyonu",
-                "Üye yönetimi|Ortak pazar",
-                "Özel dağıtım|Veri izolasyonu",
+                "Kullandığın Kadar Öde|Dönemsel gözlem|Parsel kontrolü|Tekil analiz",
+                "Parsel takibi|Sulama planı|Drone keşfi|Spot pazar",
+                "Fizik ikizi|Enerji planlama|VRA reçete|Savaş Odası",
+                "Üye yönetimi|Ortak pazar|Filo paylaşımı|SLA takibi",
+                "Özel dağıtım|Veri izolasyonu|API bağlantısı|MRV arşivi",
               ][i]
                 .split("|")
                 .map((v) => (
@@ -1055,6 +976,7 @@ function Prices({ pick }: { pick: (n: number) => void }) {
           </article>
         ))}
       </div>
+      <Matrix />
     </section>
   );
 }
@@ -1208,7 +1130,6 @@ function Final({ pack, pick }: { pack: number; pick: (n: number) => void }) {
 }
 export default function Home() {
   const [a, A] = useState(0),
-    [b, B] = useState(0),
     [pack, pick] = useState(2);
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -1217,10 +1138,9 @@ export default function Home() {
       ? null
       : new Lenis({ anchors: true, lerp: 0.115, autoRaf: true });
     lenis?.on("scroll", ScrollTrigger.update);
-    const manual = (e: Event) =>
-      (e.type === "problem" ? A : B)((e as CustomEvent).detail);
+    const manual = (e: Event) => A((e as CustomEvent).detail);
     window.addEventListener("problem", manual);
-    window.addEventListener("platform", manual);
+
     const context = gsap.context(() => {
       function pin(trigger: string, n: number, change: (i: number) => void) {
         const update = (s: ScrollTrigger) =>
@@ -1236,8 +1156,23 @@ export default function Home() {
         update(st);
       }
       pin("#problem", 3, A);
-      pin("#platform", 6, B);
+
       if (!reduce) {
+        gsap.utils
+          .toArray<HTMLElement>(".exhibit,.universe,.stage,.people article")
+          .forEach((el) =>
+            gsap.from(el, {
+              y: 40,
+              rotationX: 5,
+              scale: 0.966,
+              scrollTrigger: {
+                trigger: el,
+                start: "top bottom",
+                end: "top 50%",
+                scrub: true,
+              },
+            }),
+          );
         gsap.fromTo(
           ".pass",
           { rotationY: -23, rotationX: 12, rotationZ: -5 },
@@ -1281,7 +1216,7 @@ export default function Home() {
     });
     return () => {
       window.removeEventListener("problem", manual);
-      window.removeEventListener("platform", manual);
+
       context.revert();
       lenis?.destroy();
     };
@@ -1294,8 +1229,15 @@ export default function Home() {
         <Problem i={a} />
         <Method />
         <Diagrams />
-        <Platform i={b} />
+        <div className="wrap core">
+          {[0, 1, 2, 3].map((i) => (
+            <Exhibit key={i} i={i} />
+          ))}
+        </div>
         <Filiz />
+        <Flight />
+        <Market />
+        <Universe />
         <Results />
         <Passport />
         <Prices

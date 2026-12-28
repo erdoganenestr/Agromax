@@ -1,1 +1,1 @@
-export default { devIndicators: false, experimental: { cpus: 2 } };
+export default {output:"export",basePath:"/Agromax",experimental:{cpus:2}}
