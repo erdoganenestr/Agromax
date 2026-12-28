@@ -1,3 +1,3 @@
-:HL["/Agromax/_next/static/css/15724e2863c87ee6.css","style"]
+:HL["/Agromax/_next/static/css/a84dd50e2e80400e.css","style"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"nq7W3Zjul2tr7DPAewV2_","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"dUt1EThzJViwChBjbt02s","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
