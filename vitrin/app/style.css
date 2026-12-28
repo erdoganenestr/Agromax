@@ -2580,8 +2580,437 @@ td {
     display: none;
   }
 }
-@media(min-width:931px){
-#pazar .sale{padding:clamp(24px,2.4vw,42px)}
-.sale .offer{padding:6px 0}
+@media (min-width: 931px) {
+  #pazar .sale {
+    padding: clamp(24px, 2.4vw, 42px);
+  }
+  .sale .offer {
+    padding: 6px 0;
+  }
 }
-header:before{background:linear-gradient(#10241a19,transparent)}
+header:before {
+  background: linear-gradient(#10241a19, transparent);
+}
+header:not(.scrolled):before {
+  opacity: 0;
+}
+header {
+  top: clamp(20px, 5svh, 52px);
+  transition: top 0.4s;
+}
+header.scrolled {
+  top: 15px;
+}
+header .bar {
+  max-width: 94%;
+  padding: 9px 11px 9px 22px;
+  background: rgba(255, 255, 251, 0.46);
+  border: 1px solid #ffffff9e;
+  box-shadow:
+    0 12px 26px #2f251825,
+    0 2px 5px #3628080d;
+  backdrop-filter: blur(22px) saturate(114%);
+}
+header.scrolled .bar {
+  background: #fafbf5f5;
+}
+.bar .logo {
+  font-size: 23px;
+}
+.bar .logo svg {
+  width: 25px;
+}
+.bar .cta,
+.lead .cta {
+  background-color: #11573e;
+  background-image: none;
+  color: white;
+  box-shadow: 0 4px 12px #21372114;
+  transition: transform 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+.bar .cta {
+  font-size: 14px;
+  padding: 11px 19px;
+}
+.studio {
+  height: 100svh;
+  min-height: 630px;
+  position: relative;
+  isolation: isolate;
+  background: #ece7dc;
+  color: #252823;
+  overflow: hidden;
+}
+.studio > canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  display: block;
+  touch-action: auto;
+}
+.studio.still {
+  background: center / 100% 100% no-repeat url("/Agromax/studio.webp");
+}
+.still canvas {
+  visibility: hidden;
+}
+.lead {
+  position: absolute;
+  top: 21%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  padding: 0 16px;
+  transition: opacity 0.4s;
+}
+.lead > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+}
+.lead > div:first-child {
+  letter-spacing: 0.17em;
+  font-size: clamp(10px, 0.78vw, 14px);
+  font-weight: 610;
+  color: #335d49;
+}
+.lead h1 {
+  font-size: clamp(46px, min(6.2vw, 10svh), 124px);
+  letter-spacing: -0.061em;
+  font-weight: 480;
+  margin: 1.5svh auto 1.9svh;
+}
+.lead p {
+  max-width: none;
+  margin: 0 auto 2.5svh;
+  color: #494d46;
+  font-size: clamp(16px, 1.44vw, 23px);
+}
+.lead a {
+  pointer-events: auto;
+  font-size: 15px;
+  padding: 12px 23px;
+  border-radius: 40px;
+}
+.outlineBtn {
+  border: 1px solid #21392d59;
+  background: #fffcf22b;
+}
+.outlineBtn:hover {
+  background: #fff9;
+}
+.objectNames {
+  position: absolute;
+  bottom: 7.4%;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  align-items: center;
+}
+.objectNames button,
+.reset {
+  pointer-events: auto;
+  border: 1px solid #ffffff9c;
+  border-radius: 40px;
+  background: #fffdf6a1;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 3px 14px #47341414;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 530;
+  color: #29352b;
+  white-space: nowrap;
+}
+.objectNames button:first-child,
+.objectNames button:last-child {
+  position: absolute;
+  bottom: 5.7svh;
+  left: 17.3%;
+  translate: -50%;
+}
+.objectNames button:last-child {
+  left: 82.5%;
+  bottom: 1.4svh;
+}
+.gesture,
+.reset {
+  position: absolute;
+  bottom: 2.3%;
+  color: #5b5348;
+}
+.gesture {
+  left: 50%;
+  translate: -50%;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.reset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  right: 2%;
+  font-size: 12px;
+}
+.telemetry {
+  position: absolute;
+  right: 8%;
+  top: 46%;
+  background: #fffdf5db;
+  border: 1px solid #ffffffc7;
+  backdrop-filter: blur(18px);
+  padding: 17px 20px;
+  width: 216px;
+  box-shadow: 0 16px 50px #132e1924;
+  border-radius: 21px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: 0.4s;
+  font-size: 14px;
+}
+.telemetry.show {
+  opacity: 1;
+  transform: none;
+}
+.telemetry strong,
+.telemetry small {
+  display: block;
+  margin: 6px 0;
+}
+.telemetry div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-top: 1px solid #1333171a;
+}
+.telemetry span {
+  color: #11573e;
+  font-weight: 590;
+}
+.studio:has(canvas[data-drone="scan"]) .lead,
+.studio:has(canvas[data-drone="drag"]) .lead {
+  opacity: 0;
+}
+.studio:has(canvas[data-drone="scan"]) .lead a,
+.studio:has(canvas[data-drone="drag"]) .lead a {
+  pointer-events: none;
+}
+#problem {
+  height: calc(100svh + 850px);
+}
+.chapter {
+  height: 142svh;
+}
+.block,
+.strip {
+  padding-block: 82px;
+}
+.core .exhibit {
+  margin-bottom: 4svh;
+}
+.core .exhibit:last-child {
+  margin-bottom: 0;
+}
+#filiz {
+  min-height: 0;
+  padding-top: 64px;
+}
+#drone .split,
+#mense .split {
+  perspective: 1200px;
+}
+#drone .stage,
+.pass {
+  box-shadow:
+    0 3px 5px #00100935,
+    0 17px 32px #02170c24,
+    0 42px 68px #021a1333;
+  position: relative;
+  isolation: isolate;
+}
+#drone .stage {
+  rotate: y -6deg;
+  background: #102a20;
+  transition: rotate 0.65s;
+}
+#drone .stage:hover {
+  rotate: y 2deg;
+}
+#drone .stage:before,
+.pass:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    117deg,
+    transparent 28%,
+    #ffffff22 43%,
+    transparent 55%
+  );
+  background-size: 220% 100%;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffffff49;
+  transition: background-position 0.9s;
+}
+#drone .stage:hover:before,
+.pass:hover:before {
+  background-position: 90% 0;
+}
+.plate {
+  background: #0d271e;
+}
+.plate canvas {
+  background: transparent;
+}
+#matris summary {
+  justify-content: space-between;
+}
+.core .exhibit:first-child .tabs button[aria-pressed="false"] {
+  background: white;
+  color: var(--ink);
+  box-shadow: none;
+}
+.core .exhibit:first-child .tabs button[aria-pressed="true"] {
+  color: white;
+  background: #11573e;
+  box-shadow: 0 3px 10px #18362125;
+}
+@media (max-width: 930px) {
+  header {
+    top: 16px;
+  }
+  .bar .logo {
+    font-size: 21px;
+  }
+  .bar .cta {
+    padding: 10px 13px;
+    gap: 6px;
+  }
+  .lead p {
+    max-width: 460px;
+  }
+  .objectNames button {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 700px) {
+  .studio {
+    min-height: 690px;
+  }
+  .studio.still {
+    background-size: 100% auto;
+    background-position: center 83%;
+    background-color: #ebe8e1;
+  }
+  .lead {
+    top: 17%;
+    padding: 0 18px;
+  }
+  .lead h1 {
+    font-size: clamp(44px, 12.8vw, 62px);
+    line-height: 1.03;
+    white-space: normal;
+    text-wrap: balance;
+    margin: 20px auto;
+  }
+  .lead p {
+    max-width: 330px;
+    font-size: 16px;
+    margin-bottom: 22px;
+  }
+  .lead a {
+    font-size: 14px;
+    padding: 11px 17px;
+  }
+  .lead > div:first-child {
+    font-size: 9px;
+    letter-spacing: 0.13em;
+  }
+  .objectNames {
+    bottom: 14%;
+    justify-content: space-evenly;
+  }
+  .objectNames button:first-child,
+  .objectNames button:last-child {
+    position: static;
+    translate: 0;
+  }
+  .objectNames button {
+    font-size: clamp(8px, 2.55vw, 12px);
+    padding: 6px;
+  }
+  .telemetry {
+    top: 17%;
+    right: 50%;
+    translate: 50%;
+    padding: 10px 18px;
+  }
+  .gesture {
+    left: 5%;
+    translate: 0;
+    bottom: 4%;
+    font-size: 11px;
+  }
+  .reset {
+    bottom: 3%;
+    right: 4%;
+  }
+  .block,
+  .strip {
+    padding-block: 56px;
+  }
+  #drone .stage {
+    rotate: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chapter {
+    height: auto;
+  }
+  #drone .stage {
+    rotate: none;
+  }
+}
+.studio:has(canvas[data-drone="home"]) .lead,
+.studio:has(canvas[data-seal="drag"]) .lead {
+  opacity: 0;
+}
+.studio:has(canvas[data-drone="home"]) .lead a,
+.studio:has(canvas[data-seal="drag"]) .lead a {
+  pointer-events: none;
+}
+.studio:has(canvas[data-drone="wall"]) .telemetry {
+  visibility: hidden;
+}
+@media (max-width: 700px) {
+  .studio.still {
+    background-image:
+      linear-gradient(#e6e2da 0%, #f2efe9 56%, transparent 74%),
+      url("/Agromax/studio.webp");
+    background-size:
+      100% 100%,
+      100% 49%;
+    background-position: center, bottom;
+  }
+}
+@media (min-width: 701px) and (max-width: 950px) {
+  .lead {
+    top: 17%;
+  }
+  .telemetry {
+    right: 3%;
+    width: 185px;
+    top: 36%;
+  }
+}

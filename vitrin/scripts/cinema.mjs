@@ -23,7 +23,7 @@ try {
     await p.goto(process.env.URL || "http://localhost:3400/Agromax/", {
       waitUntil: "networkidle",
     });
-    await p.waitForSelector(".planet div canvas");
+    await p.waitForSelector(".studio.on canvas");
     async function shot(name, s, off = 110) {
       await p.evaluate(
         ([s, off]) => {
@@ -37,7 +37,7 @@ try {
       assert.equal(await p.evaluate(() => document.body.scrollWidth), width);
       console.log(name, width, errors);
     }
-    await shot("hero", ".hero", 0);
+    await shot("hero", ".studio", 0);
     await shot("studio", ".core .exhibit:nth-child(2)", 140);
     await shot("kesif", ".chapter.pine", -height * 0.33);
     await shot(

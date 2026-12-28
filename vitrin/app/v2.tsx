@@ -454,12 +454,16 @@ export function People() {
   );
 }
 export function Matrix() {
+  const [open, set] = useState(false);
   return (
-    <details id="matris">
-      <summary>Paketleri karşılaştır ＋</summary>
+    <details id="matris" onToggle={(e) => set(e.currentTarget.open)}>
+      <summary aria-expanded={open}>
+        Paketleri karşılaştır <span>{open ? "−" : "＋"}</span>
+      </summary>
       <p>
-        Örnek kullanım senaryoları. Sayısal kotalar, erişim hakları ve destek
-        şartları teklifte netleşir.
+        Örnek kullanım senaryoları. “—” sabit sınırı yayımlanmayan değerleri
+        gösterir. Filiz AI kotası, parsel sayısı ve destek kapsamı teklifte
+        netleşir.
       </p>
       <table>
         <thead>
@@ -478,8 +482,8 @@ export function Matrix() {
         </thead>
         <tbody>
           {[
-            "Filiz AI kotası|Teklifte|Teklifte|Teklifte|Teklifte|Teklifte",
-            "Parsel sayısı|Teklifte|Teklifte|Teklifte|Teklifte|Teklifte",
+            "Filiz AI kotası|—|—|—|—|—",
+            "Parsel sayısı|—|—|—|—|—",
             "Drone / filo|Keşif|Görev|Rota|Ortak filo|Çoklu saha",
             "B2B|Gözlem|Spot|İhale|Havuz|Sözleşme",
             "Kooperatif / API|Bireysel|İşletme|Ekip|Üye merkezi|API",

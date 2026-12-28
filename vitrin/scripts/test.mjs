@@ -22,22 +22,36 @@ try {
     await p.goto(process.env.URL || "http://localhost:3400/Agromax/", {
       waitUntil: "networkidle",
     });
-    await p.waitForSelector('[aria-label="Oynat"]', { state: "attached" });
-    const hh = await p.locator(".hero").evaluate((e) => e.offsetHeight);
+    await p.waitForSelector(".studio.still");
+    const hh = await p.locator(".studio").evaluate((e) => e.offsetHeight);
     console.log(width, hh);
     assert(
-      await p.evaluate(() =>
-        document
-          .querySelector(".globe canvas")
-          .getContext("2d")
-          .getImageData(0, 0, 800, 800)
-          .data.some((x) => x > 0),
-      ),
+      await p
+        .locator(".studio")
+        .evaluate((e) =>
+          getComputedStyle(e).backgroundImage.includes("studio.webp"),
+        ),
     );
+    await p
+      .locator(".core .exhibit")
+      .first()
+      .getByText("12 mm gece sulama", { exact: true })
+      .click();
+    assert.equal(
+      await p
+        .locator(".core .exhibit:first-child [aria-pressed=true]")
+        .innerText(),
+      "12 mm gece sulama",
+    );
+    await p.locator("#matris summary").click();
+    await p.waitForSelector('#matris summary[aria-expanded="true"]');
+    await p.locator("#matris summary").click();
+    await p.waitForSelector('#matris summary[aria-expanded="false"]');
+    await p.locator("footer .logo").click();
+    await p.waitForFunction(() => scrollY < 2);
     assert.equal(await p.locator(".stage .plate img").count(), 2);
     assert.equal(await p.locator(".universe details").count(), 15);
     for (const s of [
-      ".mobileTabs button",
       ".lab .tabs button",
       ".core button",
       ".question",

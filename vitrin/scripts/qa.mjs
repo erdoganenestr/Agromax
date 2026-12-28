@@ -23,7 +23,7 @@ try {
     await p.goto(process.env.URL || "http://localhost:3400/Agromax/", {
       waitUntil: "networkidle",
     });
-    await p.waitForSelector(".planet div canvas");
+    await p.waitForSelector(".studio.on canvas");
     const at = async (s) => {
       await p.evaluate(
         (s) =>
@@ -47,7 +47,7 @@ try {
       const w = await p.evaluate(() => document.body.scrollWidth);
       if (w > width) errs.push(name + " overflow " + w);
     }
-    const hh = await p.locator(".hero").evaluate((e) => e.offsetHeight);
+    const hh = await p.locator(".studio").evaluate((e) => e.offsetHeight);
     console.log(width, hh);
     assert(hh <= height);
     await snap("hero");

@@ -51,3 +51,11 @@ Fiziksel GPU akıcılığını ayrıca gerçek cihazda ölçün. Bulut makinesin
 `node scripts/cinema.mjs` ile 1440×900, 1280×720 ve 390×844 ekranlarda kamera, uçuş planı, ürün kartları, iki bölüm geçişi ve B2B emanet adımını kontrol edin. Görüntüleri OUT dizininde bulabilirsiniz. Hareket azaltma tercihi açıkken sabit sahneler ve SVG rotaları kullanılır.
 
 Drone, hasat, parsel ve ticaret görselleri bu site için yapay zekâyla üretilmiş WebP dosyalarıdır. Görseller gerçek saha verisi değildir. Uçuş planı ve ticaret hareketleri Three.js ile simüle edilir.
+
+## v2.1 · Etkileşimli stüdyo
+
+`#bas` bölümünde nesne seçimi Three.js ışın kesişim testiyle yapılır. Parseli sürükleyerek döndürün. Drone'u parsel üzerine getirerek örnek taramayı başlatın. Yüksekten serbest bırakınca drone iniş diskine döner. Arka duvarın masayla birleştiği çizgiye yakın bıraktığınızda drone duvarda durur, mühür ise 75 derece eğimle duvara yaslanır. Mührü öne çekerek yatırabilir veya tıklayarak menşe bölümüne gidebilirsiniz. Sıfırla düğmesi başlangıç konumlarını geri getirir.
+
+`node scripts/studio.mjs` açılış ve hareket kanıtlarını kaydeder. `URL` canlı sayfanın adresini, `OUT` kayıt dizinini belirler. Yazılım tabanlı WebGL testi fiziksel GPU kare hızını ölçmez. Donanım testi için normal tarayıcıda donanım hızlandırmasını etkinleştirip gerçek cihazda kare sürelerini kaydedin.
+
+`studio.webp` kullanıcı referansından türetilen hareketsiz sürümdür. `stone.webp` malzeme atlasıdır. Etkileşimli sürümün geometrisi ve fiziği app/models.ts ve app/studio.tsx içinde tanımlanmıştır.

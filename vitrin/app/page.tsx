@@ -2,33 +2,17 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
-  ArrowDown,
   ArrowUpRight,
-  Satellite,
-  ScanLine,
-  ChartNoAxesCombined,
-  Leaf,
-  Droplets,
-  Zap,
   Check,
   Menu,
   X,
-  Orbit,
-  Focus,
   Route,
-  FileText,
   Wind,
   ChevronLeft,
   ChevronRight,
-  Pause,
-  Play,
-  Expand,
-  Shrink,
   Cloud,
   Monitor,
   ShieldCheck,
-  MapPin,
-  AudioLines,
 } from "lucide-react";
 import Lenis from "lenis";
 import gsap from "gsap";
@@ -36,30 +20,26 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Globe from "./globe";
 import { Chapter } from "./scenes";
 import { Flight, Market, Universe, People, Report, Matrix } from "./v2";
-const nav = [
-    "Problem",
-    "Tarım",
-    "Drone",
-    "Pazar",
-    "Platform",
-    "Teknoloji",
-    "Sonuçlar",
-    "Paketler",
-  ],
-  ids = [
-    "problem",
-    "yontem",
-    "drone",
-    "pazar",
-    "platform",
-    "teknoloji",
-    "sonuclar",
-    "paketler",
-  ];
+import Studio from "./studio";
+const nav = ["Tarım", "Drone", "Pazar", "Platform", "Paketler"],
+  ids = ["yontem", "drone", "pazar", "platform", "paketler"];
 const num = (i: number) => "0" + (i + 1);
 function Logo() {
   return (
-    <a className="logo flex items-center" href="#bas">
+    <a
+      className="logo flex items-center"
+      href="#bas"
+      onClick={(e) => {
+        e.preventDefault();
+        history.replaceState(null, "", "#bas");
+        window.scrollTo({
+          top: 0,
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
+      }}
+    >
       <svg width="35" height="35" viewBox="0 0 40 40" fill="currentColor">
         <path d="M17 5Q20 0 23 5L39 33Q40 36 36 36H4Q0 36 1 33Z" />
         <path
@@ -75,6 +55,15 @@ function Logo() {
 }
 function Nav() {
   const [open, set] = useState(false);
+  useEffect(() => {
+    const check = () =>
+      document
+        .querySelector("header")
+        ?.classList.toggle("scrolled", scrollY > 70);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, []);
   return (
     <header
       onKeyDown={(e) => {
@@ -127,231 +116,6 @@ function Tabs({
         </button>
       ))}
     </div>
-  );
-}
-const steps = [
-  "Uydu Taraması",
-  "Kök Nemi & Fizik",
-  "DINOv2 + RF-DETR",
-  "Reçete & Enerji Planı",
-  "Keşif & MRV",
-];
-const notes = [
-  "Sentinel-2 · Parsel görüntüsü",
-  "Su dengesi · Kök bölgesi",
-  "Bitki örtüsü · Sıra boşlukları",
-  "Sulama saati · Pompa yükü",
-  "Drone görevi · Saha onayı",
-];
-const stats = [
-  [
-    ["NDVI", "0,78"],
-    ["Kök nemi", "%34"],
-    ["Enerji", "42 kWh"],
-  ],
-  [
-    ["NDVI", "0,78"],
-    ["Önceki ölçüm", "0,72"],
-    ["Değişim", "+0,06"],
-  ],
-  [
-    ["Nem · 30 cm", "%34"],
-    ["Nem · 60 cm", "%39"],
-    ["pH", "6,8"],
-  ],
-  [
-    ["Pompa", "42 kWh"],
-    ["Güneş", "28 kWh"],
-    ["Şebeke", "14 kWh"],
-  ],
-];
-function Spark({ i }: { i: number }) {
-  return (
-    <svg viewBox="0 0 100 30" className="spark">
-      <polyline
-        points={Array.from({ length: 27 }, (_, j) =>
-          [
-            j * 3.8,
-            21 -
-              (13 * j) / 27 +
-              4 * Math.sin(8 * j + i) +
-              4 * Math.sin(j * 0.65 + i * 3),
-          ]
-            .map((n) => n.toFixed(2))
-            .join(","),
-        ).join(" ")}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-function Hero() {
-  const [panel, showPanel] = useState(0);
-  const [mode, m] = useState(0),
-    [step, s] = useState(0),
-    [tab, t] = useState(0),
-    [play, p] = useState(true),
-    [big, b] = useState(false);
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) p(false);
-  }, []);
-  useEffect(() => {
-    if (play) {
-      const id = setInterval(() => s((i) => (i + 1) % 5), 4800);
-      return () => clearInterval(id);
-    }
-  }, [play]);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") b(false);
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, []);
-  return (
-    <section className="hero wrap" id="bas">
-      <div className="intro">
-        <h1>
-          Yüzeyin ötesini gör.
-          <br />
-          <span>Tarlayı yöneten işletim sistemi.</span>
-        </h1>
-        <p>
-          AgroMax OS, uydu görüntülerini, toprak fiziğini ve yapay zekâyı tek
-          bir saha kararına dönüştürür.
-        </p>
-      </div>
-      <div className="mobileTabs">
-        <Tabs
-          items={["Küre", "Otonom akış", "Analitik"]}
-          value={panel}
-          set={showPanel}
-        />
-      </div>
-      <div className="bento" data-panel={panel}>
-        <div>
-          <div className={"planet " + (big ? "big" : "")} data-mode={mode}>
-            <div className="head">
-              <Orbit />{" "}
-              {
-                ["Arazi küresi", "Fizik ikizi", "Karar ağı", "Tedarik ağı"][
-                  mode
-                ]
-              }
-              <button
-                aria-label={big ? "Küçült" : "Büyüt"}
-                onClick={() => b(!big)}
-              >
-                {big ? <Shrink /> : <Expand />}
-              </button>
-            </div>
-            <div className="orbit" />
-            <Globe mode={mode} />
-            <Tabs
-              items={["Gözlem", "4D İkiz", "Filiz AI", "B2B Pazar"]}
-              value={mode}
-              set={m}
-            />
-          </div>
-        </div>
-        <div className="flow panel">
-          <div className="head">
-            <AudioLines />
-            Otonom akış<small>Örnek akış</small>
-            <button
-              aria-label={play ? "Duraklat" : "Oynat"}
-              onClick={() => p(!play)}
-            >
-              {play ? <Pause /> : <Play />}
-            </button>
-          </div>
-          {steps.map((v, i) => {
-            const I = [Satellite, Droplets, ScanLine, Zap, Focus][i];
-            return (
-              <button
-                key={v}
-                className={"step " + (i === step ? "active" : "")}
-                onClick={() => {
-                  p(false);
-                  s(i);
-                }}
-                aria-pressed={i === step}
-              >
-                <i>
-                  <I />
-                </i>
-                <div>
-                  <small>
-                    {num(i)} <em>/ 05</em>
-                  </small>
-                  <strong>{v}</strong>
-                  <sub hidden={i !== step}>{notes[i]}</sub>
-                </div>
-                {i === step ? (
-                  <span className="pulse" />
-                ) : i < step ? (
-                  <Check size={16} />
-                ) : (
-                  <span className="pending" />
-                )}
-                {i === step && play && <u />}
-              </button>
-            );
-          })}
-        </div>
-        <div className="analytics panel">
-          <div className="head">
-            <ChartNoAxesCombined />
-            AgroMax OS Analitik
-            <small>
-              <b />
-              Simülasyon
-            </small>
-          </div>
-          <Tabs
-            items={["Özet", "NDVI", "Toprak", "Enerji"]}
-            value={tab}
-            set={t}
-          />
-          <div className={"map map" + tab}>
-            <svg viewBox="0 0 1500 850" preserveAspectRatio="none">
-              <polygon
-                points="174,30 1390,263 1282,788 77,554"
-                fill="#5afd752f"
-                stroke="#f7ffbe"
-                strokeWidth="6"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="pulse" />
-            <label>
-              <MapPin size={13} /> Parsel 01
-            </label>
-          </div>
-          {stats[tab].map(([k, v], i) => {
-            const I = [Leaf, Droplets, Zap][i];
-            return (
-              <div className="metric" key={k}>
-                <I size={17} />
-                {k}
-                <strong>{v}</strong>
-                <Spark i={tab + i} />
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div className="below">
-        <a href="#problem">
-          <ArrowDown size={16} />
-          Keşfetmek için kaydır
-        </a>
-        <span>AgroMax OS　/　Teknoloji raporu　2026</span>
-      </div>
-    </section>
   );
 }
 function Tag({ children }: { children: React.ReactNode }) {
@@ -1120,7 +884,7 @@ function Final({ pack, pick }: { pack: number; pick: (n: number) => void }) {
               [
                 "Form bilgileri tarayıcınızda işlenir. E-posta uygulamasına aktardığınız bilgileri göndermeden önce alıcıyı denetleyin.",
                 "DINOv2 ve RF-DETR Small · Apache-2.0. FloodNet · CDLA-Permissive-1.0. Instrument Sans · SIL OFL. Simgeler · Lucide (ISC).",
-                "Drone, buğday, parsel ve silo sahnelerinde yapay zekâyla üretilmiş temsili görseller kullanıldı. Rotalar, ağlar ve küreler kodla çizildi. Gerçek saha ölçümü içermez.",
+                "Stüdyo yedek görselinde, taş dokularında, drone, buğday, parsel ve silo sahnelerinde yapay zekâyla üretilmiş temsili görseller kullanıldı. Rotalar, ağlar ve küreler kodla çizildi. Gerçek saha ölçümü içermez.",
               ][legal]
             }
           </p>
@@ -1201,20 +965,6 @@ export default function Home() {
             )
             .to(q(".frame"), { yPercent: 12, duration: 0.24 }, 0.76);
         });
-        gsap.fromTo(
-          ".hero .planet .globe",
-          { rotation: 0 },
-          {
-            rotation: 19,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".hero",
-              start: "top top",
-              end: "bottom top",
-              scrub: 0.45,
-            },
-          },
-        );
         gsap.fromTo(
           ".silver",
           { scale: 0.76, rotation: -16 },
@@ -1339,7 +1089,7 @@ export default function Home() {
     <>
       <Nav />
       <main>
-        <Hero />
+        <Studio />
         <Problem i={a} />
         <Method />
         <Diagrams />

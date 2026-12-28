@@ -202,7 +202,7 @@ export function Scene({
     )
       return;
     const obs = new IntersectionObserver(([e]) => set(e.isIntersecting), {
-      rootMargin: "120px",
+      rootMargin: "360px",
     });
     obs.observe(el.current!);
     return () => obs.disconnect();
