@@ -1,0 +1,3 @@
+:HL["/Agromax/_next/static/css/9bfd4a5914f0153b.css","style"]
+1:[["children",{"s":"__PAGE__","h":160}]]
+0:{"b":"lpRzvH3epM7yCqbws1rRJ","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
