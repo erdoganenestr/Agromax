@@ -130,6 +130,11 @@ try {
       await drag(250, 636, 275, 551);
       await p.mouse.up();
       await wait("drone", "wall_lean");
+      await p.waitForFunction(
+        () => getComputedStyle(document.querySelector(".lead")).opacity === "1",
+        null,
+        { polling: 200 },
+      );
       const wall = await shot("duvar");
       assert(
         +wall.lean === 75 &&
