@@ -87,6 +87,7 @@ try {
         "inis",
         "masa",
         "sifirla",
+        "yerinde",
         "son",
       ].includes(name)
         ? "1"
