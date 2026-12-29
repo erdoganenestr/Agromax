@@ -1,0 +1,1 @@
+Draco decoder from Google Draco (https://github.com/google/draco), distributed with Three.js r188. Apache License 2.0.
