@@ -77,7 +77,7 @@ export function Flight() {
     [phase, next] = useState(0),
     [spot, mark] = useState(false);
   useEffect(() => {
-    if (phase > 0 && phase < 4) {
+    if (phase > 0 && phase < 3) {
       const timer = setTimeout(() => next(phase + 1), 580);
       return () => clearTimeout(timer);
     }

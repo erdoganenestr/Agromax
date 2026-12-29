@@ -3295,5 +3295,5 @@ header.scrolled .bar {
 }
 .stage.supply .plate {background:radial-gradient(ellipse at 51% 46%,#755a34,#373629 49%,#141d1a 90%)}
 .stage .plate:before {content:"";position:absolute;inset:0;background-image:linear-gradient(#dbffef12 1px,transparent 1px),linear-gradient(90deg,#dbffef12 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(ellipse,#000 20%,transparent 88%)}
-.stage .plate canvas{filter:drop-shadow(0 22px 14px #0006);touch-action:pan-y}
+.stage .plate canvas{touch-action:pan-y}
 .stage.supply label i{background:#fcd383}

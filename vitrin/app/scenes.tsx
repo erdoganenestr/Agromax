@@ -64,10 +64,9 @@ export function Scene({
           <Canvas
             orthographic
             frameloop={!live ? "never" : reduce ? "demand" : "always"}
-            shadows="percentage"
             dpr={[1, 1.75]}
             gl={{ alpha: true, antialias: true }}
-            camera={{ position: [5, 7, 10], zoom: 50, near: 0.1, far: 60 }}
+            camera={{ position: [0, 0, 12], zoom: 50, near: 0.1, far: 60 }}
             onCreated={({ gl }) =>
               gl.domElement.addEventListener("webglcontextlost", () =>
                 fail(true),
@@ -94,7 +93,7 @@ export function Scene({
             loading="lazy"
             src={
               "/Agromax/" +
-              (trade ? "ticaret" : terrain ? "parsel" : "ucus") +
+              (trade ? "depot" : terrain ? "parsel" : "maize") +
               ".webp"
             }
             alt=""
