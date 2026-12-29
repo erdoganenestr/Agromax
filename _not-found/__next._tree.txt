@@ -1,4 +1,4 @@
-:HL["/Agromax/_next/static/css/390681c4c7ab85a5.css","style"]
+:HL["/Agromax/_next/static/css/171f902abd940480.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"Q3b2mB6cM1nRbEqTYilLT","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"aq9U_VfMKLkprxJmphFm7","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
