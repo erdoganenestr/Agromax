@@ -2637,7 +2637,7 @@ header.scrolled .bar {
   touch-action: auto;
 }
 .studio.still {
-  background: center / 100% 100% no-repeat url("/Agromax/studio.webp");
+  background: center 90% / min(41.25vw,67.3svh) min(24.25vw,39.6svh) no-repeat url("/Agromax/terraces.webp"), center / 100% 100% no-repeat url("/Agromax/daylight.webp");
 }
 .still canvas {
   visibility: hidden;
@@ -2959,13 +2959,8 @@ header.scrolled .bar {
 }
 @media (max-width: 700px) {
   .studio.still {
-    background-image:
-      linear-gradient(#e6e2da 0%, #f2efe9 56%, transparent 74%),
-      url("/Agromax/studio.webp");
-    background-size:
-      100% 100%,
-      100% 49%;
-    background-position: center, bottom;
+    background-size:45vw 26.5vw,auto 100%;
+    background-position:center 81%,right center;
   }
 }
 @media (min-width: 701px) and (max-width: 950px) {

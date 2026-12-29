@@ -51,6 +51,7 @@ function mount(
     if (!dead && live && !frame) frame = requestAnimationFrame(draw);
   };
   const {
+    studioSize,
     ready,
     land,
     drone,
@@ -120,13 +121,7 @@ function mount(
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    const wall = scene.children.find(
-      (o) => o.position.z === wallZ && o.position.y >= 7,
-    );
-    if (wall) {
-      wall.scale.y = Math.max(1, H / 13);
-      wall.position.y = wall.scale.y * 7;
-    }
+    studioSize(W, H, center, sin, cos);
     r.setSize(w, h, false);
     redraw();
   };
@@ -296,7 +291,7 @@ function mount(
         redraw();
       }
       if (over) {
-        hover = pointer.x * 0.16;
+        hover = pointer.x * 0.065;
         redraw();
       } else hover = 0;
       return;
@@ -316,7 +311,7 @@ function mount(
       return;
     }
     if (grab === "land") {
-      angle = clamp(angle + dx * 0.13, -0.45, 0.45);
+      angle = clamp(angle + dx * 0.085, -0.15, 0.15);
       redraw();
       return;
     }
@@ -569,7 +564,7 @@ function mount(
         scanTime += dt;
         aimD.set(
           0.36 * Math.sin(scanTime * 0.94),
-          2.68 + 0.066 * Math.sin(scanTime * 1.7),
+          3.12 + 0.066 * Math.sin(scanTime * 1.7),
           0.76 + 0.18 * Math.cos(scanTime * 0.94),
         );
       }

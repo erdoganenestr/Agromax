@@ -73,124 +73,57 @@ export function models(
   sun.shadow.bias = -0.00032;
   sun.shadow.normalBias = 0.012;
   scene.add(sun, new T.HemisphereLight("#fffaf4", "#dfcbb0", 1.07));
-  const tableMap = load.load("/Agromax/travertine-EMIT.webp"),
-    tableNormal = load.load("/Agromax/travertine-NORMAL.webp"),
-    tableRough = load.load("/Agromax/travertine-ROUGHNESS.webp");
-  tableMap.colorSpace = T.SRGBColorSpace;
-  for (const tex of [tableMap, tableNormal, tableRough]) tex.anisotropy = 4;
-  const table = add(
-    scene,
-    new T.PlaneGeometry(24, 14),
-    new T.MeshStandardMaterial({
-      color: "#fffdf9",
-      map: tableMap,
-      normalMap: tableNormal,
-      normalScale: new T.Vector2(0.48, 0.48),
-      roughnessMap: tableRough,
-      roughness: 0.94,
-    }),
-    0,
-    0,
-    wallZ + 7,
-  );
-  table.rotation.x = -PI / 2;
-  table.castShadow = false;
-  // Continue the tabletop beyond the front edge on tall portrait screens.
-  const extension = table.clone();
-  extension.rotation.x = -PI / 2;
-  extension.scale.y = -1;
-  extension.position.z += 14;
-  scene.add(extension);
-  const front = table.clone();
-  front.position.z += 28;
-  scene.add(front);
-  // Soft oblique light on plaster, with a procedural olive branch gobo.
-  const c = document.createElement("canvas");
-  c.width = 1536;
-  c.height = 896;
-  const ctx = c.getContext("2d")!,
-    grad = ctx.createLinearGradient(450, 250, 1000, 850);
-  grad.addColorStop(0, "#aaaaa2");
-  grad.addColorStop(0.58, "#f7f4ed");
-  grad.addColorStop(1, "#eae6de");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, c.width, c.height);
-  let seed = 1753;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  ctx.filter = "blur(10px)";
-  ctx.fillStyle = ctx.strokeStyle = "rgba(55,60,41,.136)";
-  for (let j = 0; j < 7; j++) {
-    const x = 1450 + rnd() * 180,
-      y = 280 + rnd() * 480,
-      dx = -360 - rnd() * 410,
-      dy = 145 + rnd() * 280;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + dx, y + dy);
-    ctx.lineWidth = 6;
-    ctx.stroke();
-    for (let i = 0; i < 20; i++) {
-      const t = rnd();
-      ctx.beginPath();
-      ctx.ellipse(
-        x + dx * t,
-        y + dy * t + (i % 2 ? 1 : -1) * 32,
-        29 + rnd() * 45,
-        8 + rnd() * 9,
-        -0.54 + (i % 2 ? 0.4 : -0.48),
-        0,
-        PI * 2,
-      );
-      ctx.fill();
-    }
-  }
-  ctx.filter = "none";
-  const plaster = new T.CanvasTexture(c);
-  plaster.colorSpace = T.SRGBColorSpace;
-  const wall = add(
-    scene,
-    new T.PlaneGeometry(24, 14),
-    new T.MeshLambertMaterial({
-      map: plaster,
-      emissiveMap: plaster,
-      emissive: "#fffcf6",
-      emissiveIntensity: 0.23,
-      color: "#fffefc",
-      toneMapped: false,
-    }),
-    0,
-    7,
-    wallZ,
-  );
-  wall.castShadow = false;
-  const seam = document.createElement("canvas");
-  seam.width = 2;
-  seam.height = 128;
-  const sc = seam.getContext("2d")!,
-    g = sc.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0, "#49372800");
-  g.addColorStop(0.8, "#49372813");
-  g.addColorStop(1, "#49372846");
-  sc.fillStyle = g;
-  sc.fillRect(0, 0, 2, 128);
-  const ao = new T.MeshBasicMaterial({
-    map: new T.CanvasTexture(seam),
-    transparent: true,
+  // Keep the photographed plaster joint registered to the actual collision planes.
+  const light = load.load("/Agromax/daylight.webp");
+  light.colorSpace = T.SRGBColorSpace;
+  const plate = new T.MeshBasicMaterial({ map: light, toneMapped: false });
+  const shade = new T.ShadowMaterial({
+    opacity: 0.36,
+    color: "#362414",
     depthWrite: false,
   });
-  for (const vertical of [true, false]) {
-    const edge = add(
-      scene,
-      new T.PlaneGeometry(24, 0.52),
-      ao,
-      0,
-      vertical ? 0.26 : 0.002,
-      wallZ + (vertical ? 0.004 : 0.26),
-    );
-    edge.castShadow = false;
-    if (!vertical) edge.rotation.x = Math.PI / 2;
+  function panel() {
+    const geometry = new T.PlaneGeometry();
+    const plane = add(scene, geometry, plate);
+    plane.castShadow = false;
+    const catcher = add(scene, geometry, shade);
+    catcher.castShadow = false;
+    catcher.renderOrder = -2;
+    return (
+      width: number,
+      length: number,
+      y: number,
+      z: number,
+      vertical: boolean,
+      u: number,
+      v0: number,
+      v1: number,
+    ) => {
+      for (const m of [plane, catcher]) {
+        m.rotation.x = vertical ? 0 : -PI / 2;
+        m.position.set(0, y, z);
+        m.scale.set(width, length, 1);
+      }
+      const uv = geometry.attributes.uv;
+      for (let i = 0; i < 4; i++) uv.setXY(i, i % 2 ? 1 : u, i < 2 ? v1 : v0);
+      uv.needsUpdate = true;
+    };
   }
-  ao.side = T.DoubleSide;
+  const wall = panel(),
+    table = panel();
+  function studioSize(
+    w: number,
+    h: number,
+    center: number,
+    sin: number,
+    cos: number,
+  ) {
+    const top = (h * center + wallZ * sin) / cos;
+    const depth = (h * (1 - center)) / sin - wallZ;
+    const crop = Math.max(0, 0.64 - (w / h) * 0.5);
+    wall(w, top, top / 2, wallZ, true, crop, 0.443, 1);
+    table(w, depth, 0, wallZ + depth / 2, false, crop, 0, 0.443);
+  }
   const contact = document.createElement("canvas");
   contact.width = contact.height = 128;
   const cx = contact.getContext("2d")!,
@@ -222,42 +155,6 @@ export function models(
     drone = new T.Group(),
     seal = new T.Group();
   scene.add(land, drone, seal);
-  const glass = new T.MeshPhysicalMaterial({
-    color: 0xffffff,
-    transmission: 0.995,
-    ior: 1.52,
-    thickness: 1.04,
-    roughness: 0.008,
-    dispersion: 0.035,
-    clearcoat: 1,
-    clearcoatRoughness: 0.016,
-    envMapIntensity: 1.4,
-  });
-  // Internal reflections of the opposite bevel and the studio softboxes.
-  glass.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      "varying vec3 crystal;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\n crystal=position;",
-      );
-    shader.fragmentShader =
-      "varying vec3 crystal;\n" +
-      shader.fragmentShader.replace(
-        "#include <opaque_fragment>",
-        `
-   float h=crystal.y+0.28;
-   float d=abs(abs(crystal.x)-abs(crystal.z));
-   float flank=crystal.x+crystal.z;
-   float oblique=flank+h*.75+vViewPosition.x*.28;
-   float strip=.092*exp(-pow(abs(oblique-2.5)*1.35,2.))+.13*exp(-abs(oblique-3.11)*11.)+.09*exp(-abs(oblique+2.18)*3.);
-   float band=exp(-abs(h-.045)*85.)+exp(-abs(h-.515)*125.)+.78*exp(-d*30.);
-   float line=exp(-abs(h-.068)*85.)+exp(-abs(h-.465)*92.)+.62*exp(-abs(.072-d)*42.);
-   outgoingLight*=vec3(.94,.99,1.)*(1.-.54*line-.22*smoothstep(.19,.53,h));
-   outgoingLight+=vec3(.92,.98,1.)*(band*.79+strip*(1.-smoothstep(.54,.56,h)));
-   #include <opaque_fragment>`,
-      );
-  };
   for (const side of [-1, 1]) {
     const caustic = new T.Mesh(
       new T.PlaneGeometry(5.6, 0.62),
@@ -359,8 +256,52 @@ export function models(
       disc.raycast = () => {};
     }
   const sky = orbit(scene);
+  // Image-space relief. Unproject each texel row along the camera ray
+  // onto the front facets, then over the ridge to the far side.
+  const terrain = load.load("/Agromax/terraces.webp");
+  terrain.colorSpace = T.SRGBColorSpace;
+  terrain.anisotropy = 4;
+  const surface = new T.MeshBasicMaterial({
+    map: terrain,
+    alphaTest: 0.46,
+    toneMapped: false,
+    side: T.DoubleSide,
+  });
+  sky.surface(surface);
+  const relief = new T.PlaneGeometry(1, 1, 150, 100);
+  const { position, uv } = relief.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const x = (uv.getX(i) - 0.5) * 6.6;
+    const t = 1 - uv.getY(i);
+    const edge = 3.3 - Math.abs(x);
+    const front = 0.62 + (0.38 * edge) / 3.3;
+    const rise = 3.88 * (front - t);
+    const z = edge - Math.max(0, rise - 0.9) * 2.04;
+    const y =
+      (3.88 * (1 - t) - 3.3 * Math.sin(0.386) + z * Math.sin(0.386)) /
+      Math.cos(0.386);
+    position.setXYZ(i, x, y, z);
+  }
+  relief.computeVertexNormals();
+  const farm = add(land, relief, surface);
+  farm.rotation.y = PI / 4;
+  farm.customDepthMaterial = new T.MeshDepthMaterial({
+    map: terrain,
+    alphaTest: 0.46,
+    depthPacking: T.RGBADepthPacking,
+  });
+  // The relief is a limited-angle diorama. Ignore transparent corners on touch.
+  const cast = farm.raycast.bind(farm);
+  farm.raycast = (ray, hits) => {
+    const found: T.Intersection[] = [];
+    cast(ray, found);
+    for (const hit of found) {
+      if (!hit.uv) continue;
+      const x = Math.abs(hit.uv.x - 0.5) * 2;
+      if (hit.uv.y > 0.38 * x && hit.uv.y < 1 - 0.31 * x) hits.push(hit);
+    }
+  };
   for (const [id, parent] of [
-    ["parsel", land],
     ["muhur", seal],
     ["airframe", drone],
     ["satellite", sky.satellite],
@@ -372,11 +313,6 @@ export function models(
         o.castShadow = o.receiveShadow = true;
         const m = o.material as T.MeshStandardMaterial;
         const name = m.name;
-        if (name === "Crystal") {
-          o.material = glass;
-          o.castShadow = false;
-          m.dispose();
-        }
         if (
           name === "Lens" ||
           name === "Verde" ||
@@ -389,12 +325,6 @@ export function models(
           p.clearcoatRoughness = 0.07;
           p.envMapIntensity = name === "Lens" ? 2.7 : 1.3;
           o.material = p;
-        }
-        if (name === "Earth") m.normalScale.setScalar(0.42);
-        if (name === "Champagne" && id === "parsel") {
-          o.position.y += 0.035;
-          m.color.set("#dfba7a");
-          m.roughness = 0.31;
         }
         if (name === "Code") {
           if (m.map) m.map.anisotropy = 8;
@@ -413,15 +343,13 @@ export function models(
         }
         if (o.name.startsWith("Blade")) rotors.push(o);
         if (o.name.startsWith("Wing")) sky.wings.push(o);
-        if (name === "Earth" || name.startsWith("Crop")) sky.surface(m);
-        if (name.startsWith("Crop") || name === "Root") o.raycast = () => {};
-        if (name.startsWith("Crop") && software) o.castShadow = false;
       });
       parent.add(model);
       model.updateMatrixWorld(true);
     });
   }
   return {
+    studioSize,
     ready,
     land,
     drone,
@@ -438,8 +366,7 @@ export function models(
       disposed = true;
       env?.dispose();
       decoder.dispose();
-      tableNormal.dispose();
-      tableRough.dispose();
+      farm.customDepthMaterial?.dispose();
       sun.shadow.dispose();
     },
   };
