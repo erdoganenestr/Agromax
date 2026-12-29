@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState } from "react";
-import { ArrowRight, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import * as T from "three";
 import { models, pad, sealStart, wallZ } from "./models";
 
@@ -825,22 +825,7 @@ export default function Studio() {
     <section className={"studio " + (enabled ? "on" : "still")} id="bas">
       <canvas ref={ref} aria-label="Etkileşimli tarım stüdyosu" />
       <div className="lead">
-        <div>
-          <b /> AGROMAX OS · TARIMSAL İŞLETİM SİSTEMİ
-        </div>
         <h1>Yüzeyin ötesini gör.</h1>
-        <p>
-          Uydu, 4D fizik ikizi, otonom drone ve doğrulanmış B2B pazar tek
-          işletim sisteminde.
-        </p>
-        <div>
-          <a className="cta" href="#problem">
-            Keşfet <ArrowRight size={17} />
-          </a>
-          <a className="outlineBtn" href="#paketler">
-            Paketleri Gör
-          </a>
-        </div>
       </div>
       {enabled && (
         <>

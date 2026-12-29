@@ -130,25 +130,21 @@ export function Scene({
     </div>
   );
 }
-export function Chapter({ harvest = false }: { harvest?: boolean }) {
+export function Chapter() {
   return (
-    <div className={"chapter " + (harvest ? "amber" : "pine")}>
+    <div className="chapter amber">
       <div className="cinema">
         <div className="frame">
-          <img
-            loading="lazy"
-            alt=""
-            src={"/Agromax/" + (harvest ? "hasat" : "ucus") + ".webp"}
-          />
+          <img loading="lazy" alt="" src="/Agromax/hasat.webp" />
         </div>
         <div className="caption">
           <div>
             <b />
-            {harvest ? "03　/　Doğrulanmış ticaret" : "02　/　Otonom keşif"}
+            03　/　Doğrulanmış ticaret
           </div>
-          <h2>{harvest ? "Bir başağın izinde." : "Tarlaya daha yakından."}</h2>
+          <h2>Bir başağın izinde.</h2>
         </div>
-        <a href={harvest ? "#pazar" : "#drone"} aria-label="Bölüme geç">
+        <a href="#pazar" aria-label="Bölüme geç">
           <ArrowDown />
         </a>
         <div className="reel" />

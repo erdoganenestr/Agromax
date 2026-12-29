@@ -1,3 +1,10 @@
+import Globe from "./globe";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ArrowDown,
+} from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Scene } from "./scenes";
 import {
@@ -318,71 +325,179 @@ const entries = [
   "İnternetsiz saha|Kooperatif merkezi · SLA|Çevrimdışı paketi sahaya götürün. Bağlantı gelince görev sürelerini eşitleyin.",
   "MRV ve çelişki radarı|SHA-256 · Analiz geçmişi|Çelişen kayıtları kaynaklarıyla karşılaştırın ve kanıt dosyasını mühürleyin.",
 ];
+const samples = [
+  ["NDVI 0,78", "2A parseli · Uydu gözlemi"],
+  ["3 veri kaynağı", "Sensör, drone ve uydu"],
+  ["%34 kök nemi", "30 cm derinlik"],
+  ["Gece sulaması", "22.00–02.00"],
+  ["12 sıra boşluğu", "Görüntüde işaretlendi"],
+  ["Kuzeydoğu", "Rüzgâr hızı 14 km/sa"],
+  ["%18 tasarruf", "Pompa başlangıcı 11.30"],
+  ["−2 °C", "05.30 · Don riski"],
+  ["%2,4 karbon", "Üst toprak · 0–30 cm"],
+  ["840 derece gün", "Gelişim evresi takibi"],
+  ["%62 doluluk", "Havza su rezervi"],
+  ["5 araç", "3 görevde, 2 uygun"],
+  ["8 katılımcı", "Ortak ekipman talebi"],
+  ["6 saha kaydı", "Bağlantı bekleniyor"],
+  ["2 tutarsızlık", "Kaynak kontrolü gerekli"],
+];
+const icons = [
+  Satellite,
+  Box,
+  Waves,
+  GitBranch,
+  ScanLine,
+  Radar,
+  Sun,
+  Snowflake,
+  Layers,
+  Sprout,
+  ChartSpline,
+  Plane,
+  Repeat,
+  CloudOff,
+  ShieldCheck,
+];
+const categories = [
+  "Gözlem ve modelleme",
+  "Senaryo ve görüntü analizi",
+  "Enerji, iklim ve toprak",
+  "Üretim ve filo yönetimi",
+  "Tarla ağı ve izlenebilirlik",
+];
+const numberOf = (i: number) => String(i + 1).padStart(2, "0");
 export function Universe() {
-  const [expanded, track] = useState<Record<number, boolean>>({});
+  const section = useRef<HTMLElement>(null);
+  const [index, select] = useState(0);
+  const [demo, show] = useState(false);
+  const count = entries.length;
+  useEffect(() => {
+    const el = section.current!;
+    let previous = -1;
+    function sync() {
+      const distance = el.offsetHeight - el.firstElementChild!.clientHeight;
+      if (distance <= 0) return;
+      const next = Math.max(
+        0,
+        Math.min(
+          count - 1,
+          Math.floor((-el.getBoundingClientRect().top * count) / distance),
+        ),
+      );
+      if (next !== previous) {
+        select(next);
+        previous = next;
+      }
+    }
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    observer.observe(el.firstElementChild!);
+    window.addEventListener("scroll", sync, { passive: true });
+    sync();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", sync);
+    };
+  }, [count]);
+  function go(next: number) {
+    if (next < 0 || next >= count) return;
+    const el = section.current!,
+      distance = el.offsetHeight - el.firstElementChild!.clientHeight;
+    if (distance > 0)
+      window.scrollTo({
+        top:
+          window.scrollY +
+          el.getBoundingClientRect().top +
+          (distance * (next + 0.5)) / count,
+        behavior: "instant",
+      });
+    select(next);
+  }
+  const [title, metric, summary] = entries[index].split("|");
+  const Icon = icons[index];
+  const position = numberOf(index) + " / " + count;
   return (
-    <section id="platform">
-      <div className="wrap block">
-        <div className="tag">
-          <b />
-          Platform　/　55+ çalışma alanı
-        </div>
-        <h2>
-          Tek platform. <em>15 özellik.</em>
-        </h2>
-        {[
-          "Gözlem ve modelleme",
-          "Senaryo ve görüntü analizi",
-          "Enerji, iklim ve toprak",
-          "Üretim ve filo yönetimi",
-          "Tarla ağı ve izlenebilirlik",
-        ].map((title, index) => (
-          <div key={title}>
-            <h3>{title}</h3>
-            <div className="universe">
-              {entries.slice(index * 3, index * 3 + 3).map((row, offset) => {
-                const i = index * 3 + offset;
-                const I = [
-                    Satellite,
-                    Box,
-                    Waves,
-                    GitBranch,
-                    ScanLine,
-                    Radar,
-                    Sun,
-                    Snowflake,
-                    Layers,
-                    Sprout,
-                    ChartSpline,
-                    Plane,
-                    Repeat,
-                    CloudOff,
-                    ShieldCheck,
-                  ][i],
-                  a = row.split("|");
-                return (
-                  <details
-                    key={i}
-                    onToggle={(e) => {
-                      const open = e.currentTarget.open;
-                      track((prev) => ({ ...prev, [i]: open }));
-                    }}
-                  >
-                    <summary aria-expanded={!!expanded[i]}>
-                      <small>
-                        {String(i + 1).padStart(2, "0")}　/　{a[1]}
-                      </small>
-                      <I />
-                      <strong>{a[0]}</strong>
-                      <span aria-hidden="true">{expanded[i] ? "−" : "＋"}</span>
-                    </summary>
-                    <p>{a[2]}</p>
-                  </details>
-                );
-              })}
-            </div>
+    <section id="platform" ref={section} aria-labelledby="platform-title">
+      <div className="featurePin">
+        <Globe wave />
+        <div className="wrap relative">
+          <div className="tag">
+            <b />
+            04　/　Platform　·　55+ çalışma alanı
           </div>
-        ))}
+          <h2 id="platform-title">
+            Tek platform. <span>15 özellik.</span>
+          </h2>
+          <div className="deck">
+            <article className="featureCard">
+              <div className="featureCopy">
+                <div className="tag">
+                  <b />
+                  {position}　·　{categories[Math.floor(index / 3)]}
+                </div>
+                <div key={index} className="featureText" aria-live="polite">
+                  <h3>{title}</h3>
+                  <p>{summary}</p>
+                </div>
+                <div className="tabs" aria-label="Kart görünümü">
+                  <button aria-pressed={!demo} onClick={() => show(false)}>
+                    Özellik
+                  </button>
+                  <button aria-pressed={demo} onClick={() => show(true)}>
+                    Simülasyon
+                  </button>
+                </div>
+              </div>
+              <div className="featurePreview" aria-live="polite">
+                <div key={index + ":" + demo}>
+                  <Icon aria-hidden="true" />
+                  <strong>{demo ? samples[index][0] : metric}</strong>
+                  <span>{demo ? "Örnek · " + samples[index][1] : title}</span>
+                </div>
+              </div>
+            </article>
+          </div>
+          <div className="featureNav">
+            <div className="pager">
+              <button
+                aria-label="Önceki özellik"
+                disabled={index === 0}
+                onClick={() => go(index - 1)}
+              >
+                <ChevronLeft />
+              </button>
+              {position}
+              <button
+                aria-label="Sonraki özellik"
+                disabled={index === count - 1}
+                onClick={() => go(index + 1)}
+              >
+                <ChevronRight />
+              </button>
+            </div>
+            <div className="featureMeter" aria-hidden="true">
+              <i style={{ width: (100 * (index + 1)) / count + "%" }} />
+            </div>
+            <label>
+              Tüm özellikler <ChevronDown size={16} />
+              <select
+                aria-label="Özellik seç"
+                value={index}
+                onChange={(e) => go(+e.target.value)}
+              >
+                {entries.map((row, i) => (
+                  <option key={row} value={i}>
+                    {numberOf(i)} · {row.split("|")[0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <a href="#sonuclar">
+              Atla <ArrowDown size={15} />
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -923,7 +923,7 @@ export default function Home() {
       pin("#problem", 3, A);
 
       if (!reduce) {
-        gsap.utils.toArray<HTMLElement>(".chapter").forEach((el, index) => {
+        gsap.utils.toArray<HTMLElement>(".chapter").forEach((el) => {
           const q = gsap.utils.selector(el);
           const tl = gsap.timeline({
             defaults: { ease: "none" },
@@ -942,10 +942,10 @@ export default function Home() {
           )
             .fromTo(
               q("img"),
-              { scale: index ? 1.04 : 1.32, yPercent: index ? -4 : 6 },
+              { scale: 1.04, yPercent: -4 },
               {
-                scale: index ? 1.28 : 1.02,
-                yPercent: index ? 6 : -4,
+                scale: 1.28,
+                yPercent: 6,
                 duration: 1,
               },
               0,
@@ -1023,7 +1023,7 @@ export default function Home() {
             });
         });
         gsap.utils
-          .toArray<HTMLElement>(".universe,.stage,.people article")
+          .toArray<HTMLElement>(".stage,.people article")
           .forEach((el) =>
             gsap.from(el, {
               y: 40,
@@ -1099,9 +1099,8 @@ export default function Home() {
           ))}
         </div>
         <Filiz />
-        <Chapter />
         <Flight />
-        <Chapter harvest />
+        <Chapter />
         <Market />
         <Universe />
         <Results />
