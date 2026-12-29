@@ -10,6 +10,7 @@ function mount(
   notify: (scan: boolean) => void,
   touched: () => void,
   lose: () => void,
+  loaded: () => void,
 ) {
   const r = new T.WebGLRenderer({
     canvas,
@@ -25,14 +26,20 @@ function mount(
   r.toneMapping = T.ACESFilmicToneMapping;
   r.toneMappingExposure = 0.93;
   r.shadowMap.enabled = true;
+  r.shadowMap.autoUpdate = false;
   r.shadowMap.type = T.PCFShadowMap;
-  r.transmissionResolutionScale = software ? 0.32 : 0.56;
+  r.transmissionResolutionScale = software ? 0.45 : 0.72;
   r.setPixelRatio(Math.min(devicePixelRatio, software ? 0.78 : 1.6));
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 110);
   scene.background = new T.Color("#eeeae1");
   let frame = 0,
     live = false,
+    assets = false,
+    initial = true,
+    resetting = false,
+    orbitY = 0,
+    idleY = 0,
     start = 0,
     dead = false,
     W = 16,
@@ -44,6 +51,7 @@ function mount(
     if (!dead && live && !frame) frame = requestAnimationFrame(draw);
   };
   const {
+    ready,
     land,
     drone,
     seal,
@@ -57,6 +65,16 @@ function mount(
     backQ,
     dispose,
   } = models(scene, r, redraw, software);
+  ready?.then(
+    () => {
+      if (dead) return;
+      assets = true;
+      redraw();
+    },
+    () => {
+      if (!dead) lose();
+    },
+  );
   drone.position.copy(pad);
   seal.position.copy(sealStart);
   seal.rotation.order = "YXZ";
@@ -74,7 +92,16 @@ function mount(
     H = (W * h) / w;
     center = w <= 700 ? 0.773 : 0.772;
     const small = w <= 700,
-      sy = small ? 0.55 : w < 970 ? 0.46 : 0.424;
+      sy = small
+        ? h < 765
+          ? 0.535
+          : 0.5
+        : w < 970
+          ? 0.408
+          : h <= 760
+            ? 0.407
+            : 0.389;
+    orbitY = idleY = sy;
     const sat = sky.satellite;
     const scale = Math.min(
       w * (small ? 0.104 : 0.069),
@@ -179,6 +206,7 @@ function mount(
   }
   function action(s: string) {
     touched();
+    resetting = s === "reset";
     if (s === "reset") {
       turn = turnSpeed = spin = 0;
       lastTap = -Infinity;
@@ -235,6 +263,7 @@ function mount(
     if (grab || !e.isPrimary || e.button !== 0) return;
     grab = hit(e.clientX, e.clientY);
     if (!grab) return;
+    resetting = false;
     if (grab === "qr" && e.shiftKey && qm === "rest") {
       grab = "turn";
       spin = turn = turnSpeed = 0;
@@ -323,6 +352,20 @@ function mount(
     }
     redraw();
   }
+  function inspect() {
+    if (qm !== "rest" || turn > 0) return;
+    resetting = false;
+    turn = Math.PI * 2;
+    turnSpeed = spin = 0;
+    lastTap = -Infinity;
+    redraw();
+  }
+  function twice(e: MouseEvent) {
+    if (hit(e.clientX, e.clientY) === "qr") {
+      e.preventDefault();
+      inspect();
+    }
+  }
   function release(e?: PointerEvent) {
     if (!grab || (e && pointerId !== e.pointerId)) return;
     const target = grab;
@@ -338,14 +381,11 @@ function mount(
     }
     if (!hint && !cancelled) {
       if (target === "qr") {
-        const now = performance.now();
+        const now = e?.timeStamp ?? performance.now();
         if (now - lastTap < 430 && qm === "rest") {
-          turn = Math.PI * 2;
-          turnSpeed = spin = 0;
-          lastTap = -Infinity;
+          inspect();
         } else {
           lastTap = now;
-          if (qm === "rest") spin = 0.58;
         }
         redraw();
         return;
@@ -382,6 +422,7 @@ function mount(
       e.preventDefault();
   }
   canvas.addEventListener("touchstart", touch, { passive: false });
+  canvas.addEventListener("dblclick", twice);
   canvas.addEventListener("pointerdown", press);
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", release);
@@ -390,6 +431,23 @@ function mount(
   window.addEventListener("blur", detach);
   canvas.addEventListener("webglcontextlost", lose);
   function update(dt: number, publish: boolean) {
+    const focus =
+      !resetting &&
+      (dm !== "rest" ||
+        qm !== "rest" ||
+        turn > 0 ||
+        active ||
+        grab === "turn" ||
+        Math.abs(spin) > 0.035 ||
+        Math.abs(sky.tilt()) > 0.008 ||
+        !!(hint && grab && grab !== "land"));
+    const top =
+      focus && grab !== "satellite" && (active || dm !== "rest")
+        ? 0.233
+        : idleY;
+    if (grab !== "satellite")
+      orbitY += (top - orbitY) * (1 - Math.exp(-7 * dt));
+    sky.satellite.position.y = ((center - orbitY) * H - 0.18 * sin) / cos;
     sky.tick(dt, active, dm === "scan", drone.position);
     const d = drone.position,
       q = seal.position;
@@ -412,8 +470,11 @@ function mount(
       ((leaning ? -0.31 : qm === "home" ? -0.48 : seal.rotation.y) -
         seal.rotation.y) *
       (1 - Math.exp(-11 * dt));
-    seal.rotation.x = lean;
-    const bottom = 1.01 * Math.sin(lean) + 0.19 * Math.cos(lean);
+    const inspection = turn > 0 ? Math.sin(turn * 0.5) : 0;
+    seal.rotation.x = lean + inspection * 0.56;
+    seal.rotation.z = inspection * 0.18;
+    const bottom =
+      1.01 * Math.sin(lean) + 0.19 * Math.cos(lean) + inspection * 0.82;
     const rear =
       (1.01 * Math.cos(lean) + 0.19 * Math.sin(lean)) *
         Math.abs(Math.cos(seal.rotation.y)) +
@@ -566,6 +627,9 @@ function mount(
     backD.position.set(d.x, d.y + 0.44, wallZ + 0.01);
     backD.material.opacity = 0.84 * Math.exp(-(d.z - wallZ - 1.62) * 3);
     if (!publish) return;
+    canvas.dataset.focus = String(focus);
+    canvas.dataset.orbitY = String(Math.round(orbitY * canvas.clientHeight));
+    canvas.parentElement!.style.setProperty("--sy", orbitY * 100 + "%");
     canvas.dataset.yaw = seal.rotation.y.toFixed(3);
     canvas.dataset.turning = String(turn > 0 || grab === "turn");
     canvas.dataset.satellite = active ? "on" : "off";
@@ -596,16 +660,33 @@ function mount(
   }
   function draw(now: number) {
     frame = 0;
-    if (!live || dead) return;
+    if (!live || dead || !assets) return;
     const delta = start ? Math.min(0.35, (now - start) / 1000) : 1 / 60;
     start = now;
     const steps = Math.ceil(delta * 120);
     for (let i = 0; i < steps; i++) update(delta / steps, i === steps - 1);
+    // Reuse the shadow pass for spectral sweeps and when only the UI changes.
+    r.shadowMap.needsUpdate =
+      initial ||
+      dm !== "rest" ||
+      qm !== "rest" ||
+      turn > 0 ||
+      Math.abs(spin) > 0.005 ||
+      grab !== "" ||
+      idle < 0.4 ||
+      Math.abs(angle + hover - Math.PI / 4 - land.rotation.y) > 0.001;
     r.render(scene, camera);
+    if (initial) {
+      initial = false;
+      canvas.dataset.readyMs = String(Math.round(performance.now()));
+      loaded();
+    }
     idle += delta;
     if (
       grab ||
       sky.moving() ||
+      (((!active && dm === "rest") || resetting) &&
+        Math.abs(orbitY - idleY) > 0.0002) ||
       active ||
       dm === "scan" ||
       turn > 0 ||
@@ -632,6 +713,7 @@ function mount(
       ro.disconnect();
       view.disconnect();
       canvas.removeEventListener("touchstart", touch);
+      canvas.removeEventListener("dblclick", twice);
       canvas.removeEventListener("pointerdown", press);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", release);
@@ -642,7 +724,8 @@ function mount(
       scene.traverse((o) => {
         if (o instanceof T.Mesh) {
           o.geometry.dispose();
-          o.material.map?.dispose();
+          for (const t of Object.values(o.material))
+            if (t instanceof T.Texture) t.dispose();
           o.material.dispose();
           if (o instanceof T.InstancedMesh) o.dispose();
         }
@@ -681,8 +764,13 @@ export default function Studio() {
       probe.getExtension("WEBGL_lose_context")?.loseContext();
       if (!c.getContext("webgl2", { antialias: !soft })) return;
       try {
-        api.current = mount(c, show, () => markUsed(true), stop);
-        set(true);
+        api.current = mount(
+          c,
+          show,
+          () => markUsed(true),
+          stop,
+          () => set(true),
+        );
       } catch {
         stop();
       }

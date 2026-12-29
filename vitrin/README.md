@@ -52,13 +52,23 @@ Fiziksel GPU akıcılığını ayrıca gerçek cihazda ölçün. Bulut makinesin
 
 Drone, hasat, parsel ve ticaret görselleri bu site için yapay zekâyla üretilmiş WebP dosyalarıdır. Görseller gerçek saha verisi değildir. Uçuş planı ve ticaret hareketleri Three.js ile simüle edilir.
 
-## v2.3 · Etkileşimli stüdyo
+## v2.4 · Etkileşimli stüdyo
 
-`#bas` bölümünde nesne seçimi Three.js ışın kesişim testiyle yapılır. Parseli sürükleyerek döndürün. Sabit uyduya dokunarak örnek taramayı açıp kapatın. Uyduyu sürükleyerek yay hareketini deneyin. Drone yalnızca parselin iç bölgesine bırakıldığında kartsız tarama yapar. Tarama ve duvar kuşaklarının dışında bırakıldığında iniş diskine döner. Arka duvarın masayla birleştiği çizgiye yakın bıraktığınızda drone duvarda durur, mühür ise 75 derece eğimle duvara yaslanır. Masadaki mührü Shift ile sürükleyerek döndürebilir veya çift tıklayarak tam tur çevirebilirsiniz. Menşe bölümüne gitmek için mührün altındaki etikete tıklayın. Sıfırla düğmesi başlangıç konumlarını geri getirir.
+Uyduya tıklamak örnek analiz kartını ve spektral ışını açıp kapatır. Drone parselin ortasına bırakılınca kartsız optik tarama yapar. Duvarın birleşim çizgisine bırakılınca orada kalır. Diğer noktalardan diske döner. Mühür Shift ile sürüklenerek veya çift tıklanarak döndürülebilir. Arka duvara yaslandığında 75° açıyla durur. Etkileşim sırasında giriş metni gizlenir. Sıfırla ile sahne ilk konuma döner.
 
-`node scripts/studio.mjs` açılış ve hareket kanıtlarını kaydeder. `URL` canlı sayfanın adresini, `OUT` kayıt dizinini belirler. Yazılım tabanlı WebGL testi fiziksel GPU kare hızını ölçmez. Donanım testi için normal tarayıcıda donanım hızlandırmasını etkinleştirip gerçek cihazda kare sürelerini kaydedin.
+### Varlıklar
 
-`studio.webp` kullanıcı referansından türetilen hareketsiz sürümdür. `stone.webp` malzeme atlasıdır. Etkileşimli sürümün geometrisi ve fiziği app/models.ts, app/orbit.ts ve app/studio.tsx içinde tanımlanmıştır.
+Blender 4.3.2, Cycles ve glTF Transform CLI 4.2.1 ile üretilmiştir. Çıktılar public dizininde hazırdır. Yalnızca varlıkları yenilemek için temiz bir /tmp/studio klasörü, Blender, Sharp ve PATH üzerinde gltf-transform gerekir. Betik varsa aynı isimli ara haritaları yeniden kullanır.
 
-Stüdyo yansıması için kullanılan studio.hdr, Blender ile gelen Greg Zaal (Poly Haven, CC0) studio.exr dosyasından alınmıştır. Three.js r188 içinde RGBE biçimini HDRLoader okur. Drone gövdesi airframe.glb ve HDR dosyası vitrin klasöründen `blender -b -P scripts/assets.py` ile yeniden üretilebilir. Rotorlar, gimbal, parsel, mühür ve uydu etkileşim için bağımsız Three.js geometrileridir.
-`node scripts/sweep.cjs` dört ekran boyutunda hareket adımlarını çizimden bağımsız sınar.
+```sh
+for part in table parsel muhur satellite airframe; do
+  blender -b -t 2 -P scripts/bake.py -- "$part"
+done
+bash scripts/pack.sh parsel muhur satellite airframe
+```
+
+Her GLB'de ana yüzeyin albedo, teğet uzayı normal, pürüzlülük ve ortam kapanması (AO) haritaları bulunur. Küçük parçalar malzeme parametrelerini kullanır. Travertenin üç haritası 2048 × 2048 pikseldir. studio.hdr Greg Zaal'ın Blender içindeki CC0 studio.exr dosyasından üretilmiştir. Eski assets.py, v2.3 gövde dosyasını oluşturur. Yeni gövde için bake.py kullanılır. Google Draco çözücü lisansı public/draco içinde bulunur.
+
+### Doğrulama
+
+`node scripts/sweep.cjs` dört boyutta çizimden bağımsız hareket denemeleri yapar. `URL` ve `OUT` ile hedef ve çıktı yolu belirtilerek `node scripts/studio.mjs` ve `node scripts/test.mjs` çalıştırılır. Chromium SwiftShader sonuçları fiziksel GPU performansını göstermez. readyMs, gezinme başlangıcından ilk model çizim komutlarının gönderilmesine kadar geçen süreyi belirtir.

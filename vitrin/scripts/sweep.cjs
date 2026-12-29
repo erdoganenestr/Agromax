@@ -15,13 +15,14 @@ const code =
     .replaceAll("export ", "") +
   terrain.slice(
     terrain.indexOf("function hill"),
-    terrain.indexOf("for (let a = 0; a <="),
+    terrain.indexOf("const acrylic ="),
   ) +
   source
     .slice(
       source.indexOf("type Mode"),
       source.indexOf("export default function Studio"),
     )
+    .replace("loaded();", "")
     .replace(
       /function hit\([\s\S]*?function press/,
       "function hit(){return canvas.pick} function press",
@@ -60,7 +61,7 @@ const init = Function(
   "T",
   "mock",
   ts.transpile(code, { target: ts.ScriptTarget.ES2022 }) +
-    ";function models(){return {...mock(),alt}};return mount",
+    ";function models(){return {...mock(),alt,ready:{then:fn=>fn()}}};return mount",
 )({ ...T, WebGLRenderer: renderer }, () => {
   const shadow = () => new T.Mesh();
   return {
@@ -98,7 +99,7 @@ for (const [w, h] of [
     clientWidth: w,
     clientHeight: h,
     style: {},
-    dataset: {},
+    dataset: { readyMs: "1" },
     parentElement: { style: { setProperty() {} } },
     setPointerCapture() {},
     getBoundingClientRect() {

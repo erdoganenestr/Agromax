@@ -43,9 +43,12 @@ try {
           raf(function step(t) {
             const state = document.querySelector(".studio canvas")?.dataset;
             if (
-              window.captureArc &&
-              state?.drone === "returning" &&
-              Number(state.x) < -0.9
+              (window.pauseQR &&
+                state?.turning === "true" &&
+                Number(state.yaw) > window.startYaw + 1.6) ||
+              (window.captureArc &&
+                state?.drone === "returning" &&
+                Number(state.x) < -0.9)
             ) {
               window.paused = true;
               raf(step);
@@ -55,10 +58,18 @@ try {
     await p.goto(process.env.URL || "http://localhost:3400/Agromax/#bas", {
       waitUntil: "networkidle",
     });
-    await p.waitForSelector(".studio.on canvas", { timeout: 45000 });
+    await p.waitForSelector(".studio.on canvas", { timeout: 120000 });
     const state = () =>
       p.evaluate(() => ({
         ...document.querySelector(".studio canvas").dataset,
+        labels: [...document.querySelectorAll(".objectNames button")]
+          .filter(
+            (b) =>
+              getComputedStyle(b).visibility === "visible" &&
+              b.getBoundingClientRect().left >= 0 &&
+              b.getBoundingClientRect().right <= innerWidth,
+          )
+          .map((b) => b.textContent.slice(0, 2)),
         leadBottom: document.querySelector(".lead").getBoundingClientRect()
           .bottom,
         menuBottom: document
@@ -70,11 +81,26 @@ try {
         page: document.body.scrollHeight,
       }));
     async function shot(name) {
-      await p.waitForTimeout(550);
+      const opacity = [
+        "acilis",
+        "tek-tik",
+        "inis",
+        "masa",
+        "sifirla",
+        "son",
+      ].includes(name)
+        ? "1"
+        : "0";
+      await p.waitForFunction(
+        (op) =>
+          getComputedStyle(document.querySelector(".lead")).opacity === op,
+        opacity,
+        { polling: 160 },
+      );
       const data = await state();
       console.log(width, name, JSON.stringify(data));
       assert.equal(data.width, width);
-      assert.equal(data.opacity, "1");
+      assert.equal(data.opacity, opacity);
       assert.equal(data.card, data.satellite === "on");
       await p.screenshot({ path: out + "/" + width + "-" + name + ".png" });
       return data;
@@ -95,6 +121,7 @@ try {
     await wait("drone", "rest");
     await p.waitForTimeout(1500);
     const first = await shot("acilis");
+    assert.deepEqual(first.labels, ["02", "01", "03"]);
     assert(
       +first.orbitY >
         Math.max(first.leadBottom, first.menuBottom) +
@@ -103,15 +130,21 @@ try {
     if (width === 1440 && !process.env.SHORT) {
       const phase = process.env.PHASE || "all";
       if (phase === "all" || phase === "sat") {
-        await drag(720, 382, 810, 355);
+        await drag(720, +first.orbitY, 810, 310);
         assert(Math.abs(+(await shot("sarsilma")).tilt) > 0.1);
         await p.mouse.up();
         await wait("tilt", "0.000");
-        await p.mouse.click(720, 382);
+        await p.mouse.click(720, +first.orbitY);
         await wait("satellite", "on");
+        await p.waitForFunction(
+          () =>
+            Number(document.querySelector(".studio canvas").dataset.orbitY) <=
+            211,
+        );
         assert((await shot("spektral")).card);
-        await p.mouse.click(720, 382);
+        await p.mouse.click(720, 210);
         await wait("satellite", "off");
+        await wait("orbitY", first.orbitY);
       }
       if (phase === "all" || phase === "drone") {
         await drag(250, 652, 720, 578);
@@ -122,9 +155,33 @@ try {
         await p.waitForFunction(
           () => +document.querySelector(".studio canvas").dataset.height > 2.57,
         );
-        assert(!(await shot("tarama")).card);
+        const scan = await shot("tarama");
+        assert(!scan.card && +scan.orbitY < 245);
+        const metric = await p.evaluate(async () => {
+          const stamps = await new Promise((resolve) => {
+            const frames = [],
+              o = new MutationObserver(() => {
+                frames.push(performance.now());
+                if (frames.length >= 13) {
+                  o.disconnect();
+                  resolve(frames);
+                }
+              });
+            o.observe(document.querySelector(".studio canvas"), {
+              attributes: true,
+              attributeFilter: ["data-height"],
+            });
+          });
+          return {
+            samples: stamps.length - 1,
+            durationMs: Math.round(stamps.at(-1) - stamps[0]),
+            fps: (12000 / (stamps.at(-1) - stamps[0])).toFixed(2),
+          };
+        });
+        console.log("timing", JSON.stringify(metric));
         await p.dispatchEvent(".reset", "click");
         await wait("drone", "rest");
+        await shot("sifirla");
         await drag(250, 652, 1068, 410);
         await wait("drone", "drag");
         await shot("dis");
@@ -148,10 +205,19 @@ try {
         await p.mouse.up();
         await p.keyboard.up("Shift");
         await p.waitForTimeout(600);
+        await p.evaluate(() => {
+          window.pauseQR = true;
+          window.startYaw =
+            +document.querySelector(".studio canvas").dataset.yaw;
+          window.paused = false;
+        });
         await p.mouse.dblclick(1188, 716);
         await wait("turning", "true");
+        await p.waitForFunction(() => window.paused, null, { polling: 180 });
         await shot("tam-tur");
+        await p.evaluate(() => (window.pauseQR = false));
         await wait("turning", "false");
+        await wait("focus", "false");
         await drag(1188, 716, 730, 506);
         await shot("parsel");
         await p.mouse.up();
@@ -180,11 +246,18 @@ try {
         );
         const wall = await shot("duvar");
         assert(+wall.lean === 75 && Math.abs(+wall.wallGap) < 0.015);
+        await p.dispatchEvent(".reset", "click");
+        await wait("drone", "rest");
+        await wait("seal", "rest");
+        await shot("son");
       }
     }
     if (width === 390 && !process.env.SHORT) {
-      await p.touchscreen.tap(195, 464);
+      await p.touchscreen.tap(195, +first.orbitY);
       await wait("satellite", "on");
+      await p.waitForFunction(
+        () => +document.querySelector(".studio canvas").dataset.orbitY < 203,
+      );
       await shot("spektral");
       await p.dispatchEvent(".reset", "click");
       await wait("satellite", "off");
