@@ -25,6 +25,21 @@ export function orbit(
   gold.bumpMap.needsUpdate = true;
   gold.bumpMap.magFilter = T.LinearFilter;
   gold.bumpScale = 0.027;
+  const creases = new Uint8Array(64 * 64 * 4);
+  for (let i = 0; i < noise.length; i++)
+    creases.set(
+      [
+        128 + (noise[i] - noise[(i + 1) % 4096]) * 0.37,
+        128 + (noise[i] - noise[(i + 64) % 4096]) * 0.37,
+        240,
+        255,
+      ],
+      4 * i,
+    );
+  gold.normalMap = new T.DataTexture(creases, 64, 64);
+  gold.normalMap.needsUpdate = true;
+  gold.normalMap.magFilter = T.LinearFilter;
+  gold.roughnessMap = gold.normalMap;
   function part(
     parent: T.Object3D,
     geo: T.BufferGeometry,
@@ -123,14 +138,35 @@ export function orbit(
     }
   const cells = new T.CanvasTexture(atlas);
   cells.colorSpace = T.SRGBColorSpace;
-  const panel = metal("#ffffff", 0.24, 0.27);
+  const panel = new T.MeshPhysicalMaterial({
+    metalness: 0.31,
+    roughness: 0.24,
+    clearcoat: 1,
+    clearcoatRoughness: 0.1,
+    envMapIntensity: 1.5,
+  });
   panel.map = cells;
   for (const s of [-1, 1]) {
     const wing = new T.Group();
     satellite.add(wing);
     wings.push(wing);
     wing.position.x = s * 0.3;
-    part(wing, new T.BoxGeometry(0.23, 0.056, 0.06), titanium, s * 0.1);
+    for (const a of [-1, 1]) {
+      part(
+        wing,
+        new T.BoxGeometry(0.24, 0.018, 0.035),
+        silver,
+        s * 0.094,
+        a * 0.072,
+      );
+      part(
+        wing,
+        new T.BoxGeometry(0.26, 0.014, 0.025),
+        titanium,
+        s * 0.092,
+      ).rotation.z = a * 0.58;
+    }
+    part(wing, new T.BoxGeometry(0.085, 0.2, 0.075), titanium, s * 0.039);
     part(wing, new T.BoxGeometry(0.99, 0.51, 0.039), silver, s * 0.68);
     part(wing, new T.PlaneGeometry(0.96, 0.48), panel, s * 0.68, 0, 0.021);
     for (const t of [-1, 1])
@@ -169,20 +205,51 @@ export function orbit(
  varying float along; varying vec3 normalV,eye;uniform float power,clock;
  void main(){
  float rim=pow(1.-abs(dot(normalize(normalV),normalize(eye))),3.);
- float wave=abs(fract(along*4.-clock*.88)-.5);
+ float wave=abs(fract(along*3.2-clock*.84)-.5);
  float ring=exp(-wave*wave*2600.)+.26*exp(-wave*wave*120.);
  float fade=smoothstep(0.,.045,along)*(1.-smoothstep(.83,1.,along));
  vec3 tint=mix(vec3(.055,.76,.97),vec3(.04,.94,.5),smoothstep(.1,.82,along));
- gl_FragColor=vec4(mix(tint,vec3(.8,1.,.95),ring*.52),power*fade*(.105+.31*rim+.33*ring)*(.85-.28*along));
+ gl_FragColor=vec4(mix(tint,vec3(.8,1.,.95),ring*.52),power*fade*(.12+.38*rim+.48*ring)*(.85-.28*along));
  }`,
     }),
   );
+  const core = beam.clone();
+  core.material = beam.material.clone();
+  core.material.uniforms = beam.material.uniforms;
+  core.material.vertexShader = beam.material.vertexShader
+    .replace("2.08", "1.18")
+    .replace("2.025", "1.125");
+  core.material.fragmentShader = beam.material.fragmentShader.replace(
+    "power*fade",
+    "power*.38*fade",
+  );
+  core.frustumCulled = false;
+  beam.add(core);
   beam.frustumCulled = false;
   scene.add(beam);
+  const sweep = { value: 0 },
+    emitter = { value: new T.Vector3() };
+  const fan = new T.Mesh(
+    new T.PlaneGeometry(1, 1, 1, 1),
+    new T.ShaderMaterial({
+      uniforms: { clock, sweep, emitter },
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `uniform float clock; uniform vec3 emitter;varying vec2 v;
+    void main(){v=uv;float a=clock*1.28;vec3 end=vec3(cos(a),0.,sin(a))*(uv.x-.5)*4.8+vec3(0.,.88,0.);
+    gl_Position=projectionMatrix*viewMatrix*vec4(mix(end,emitter,uv.y),1.);}`,
+      fragmentShader: `uniform float sweep;varying vec2 v;
+    void main(){float f=sin(v.x*3.14159)*smoothstep(0.,.32,v.y)*(1.-smoothstep(.85,1.,v.y));
+    gl_FragColor=vec4(.04,.8,.67,sweep*f*.42);}`,
+    }),
+  );
+  fan.frustumCulled = false;
+  scene.add(fan);
   for (const mesh of [terrain, plants]) {
     const mat = mesh.material as T.Material;
     mat.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { clock, power });
+      Object.assign(shader.uniforms, { clock, power, sweep });
       shader.vertexShader =
         "varying vec3 field;\n" +
         shader.vertexShader.replace(
@@ -196,11 +263,13 @@ export function orbit(
  #include <project_vertex>`,
         );
       shader.fragmentShader =
-        "uniform float clock,power; varying vec3 field;\n" +
+        "uniform float clock,power,sweep; varying vec3 field;\n" +
         shader.fragmentShader.replace(
           "#include <opaque_fragment>",
           `
  float dist=length(field.xz);
+ float a=clock*1.28;float line=dot(field.xz,vec2(-sin(a),cos(a)));
+ outgoingLight+=sweep*(1.-smoothstep(1.65,2.39,dist))*vec3(.04,1.,.58)*(.12+.38*exp(-line*line*24.)+1.35*exp(-line*line*1150.));
  float pulse=abs(fract(dist*.36-clock*.42)-.5);
  float row=abs(fract(field.y*7.-clock*.49)-.5);
  outgoingLight+=power*(1.-smoothstep(1.75,2.42,dist))*vec3(.018,.83,.36)*(.19+.84*exp(-pulse*pulse*940.)+.24*exp(-row*row*180.));
@@ -211,10 +280,20 @@ export function orbit(
   let tilt = 0,
     speed = 0,
     target = 0;
-  function tick(dt: number, active: boolean) {
+  function tick(
+    dt: number,
+    active: boolean,
+    scanning: boolean,
+    drone: T.Vector3,
+  ) {
+    sweep.value += ((scanning ? 1 : 0) - sweep.value) * (1 - Math.exp(-7 * dt));
+    fan.visible = sweep.value > 0.002;
+    emitter.value.copy(drone);
+    emitter.value.y += 0.17;
+    emitter.value.z += 0.42;
     speed += ((target - tilt) * 118 - speed * 8.7) * dt;
     tilt += speed * dt;
-    satellite.rotation.set(-0.17 + tilt * 0.46, 0.22, -0.39 + tilt);
+    satellite.rotation.set(-0.17 + tilt * 0.46, 0.13, -0.135 + tilt);
     wings.forEach(
       (w, i) =>
         (w.rotation.z =
@@ -239,10 +318,12 @@ export function orbit(
     shake: (v: number) => {
       target = T.MathUtils.clamp(v, -0.37, 0.37);
     },
-    moving: () => beam.visible || Math.abs(tilt) + Math.abs(speed) > 0.0005,
+    moving: () =>
+      beam.visible || fan.visible || Math.abs(tilt) + Math.abs(speed) > 0.0005,
     tilt: () => tilt,
     dispose() {
       gold.bumpMap?.dispose();
+      gold.normalMap?.dispose();
     },
   };
 }

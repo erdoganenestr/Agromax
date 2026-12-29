@@ -5,6 +5,7 @@ try {
   for (const [width, height] of [
     [390, 844],
     [1280, 720],
+    [768, 1024],
     [1440, 900],
   ]) {
     const p = await b.newPage({
@@ -23,6 +24,25 @@ try {
       waitUntil: "networkidle",
     });
     await p.waitForSelector(".studio.still");
+    await p
+      .locator('header a[href="#platform"]')
+      .first()
+      .evaluate((a) => a.click());
+    await p.waitForTimeout(850);
+    const layout = await p.evaluate(() => ({
+      menu: document.querySelector("header .bar").getBoundingClientRect()
+        .bottom,
+      tag: document.querySelector("#platform .tag").getBoundingClientRect().top,
+      page: document.body.scrollHeight,
+      width: document.body.scrollWidth,
+    }));
+    console.log(width, layout);
+    assert(layout.tag >= layout.menu && layout.tag < height * 0.55);
+    assert.equal(layout.width, width);
+    if (process.env.OUT)
+      await p.screenshot({
+        path: process.env.OUT + "/" + width + "-platform.png",
+      });
     const hh = await p.locator(".studio").evaluate((e) => e.offsetHeight);
     console.log(width, hh);
     assert(

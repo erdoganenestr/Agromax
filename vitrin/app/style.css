@@ -2018,80 +2018,67 @@ dialog img {
 #platform h3 {
   margin: 54px 0 20px;
 }
+#platform {
+  scroll-margin-top: 15px;
+}
 .universe {
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
+  gap: 18px;
 }
 .universe details {
-  grid-column: span 2;
-  background: #fff;
-  border-radius: 24px;
-  overflow: hidden;
-  transition: 0.4s;
-  position: relative;
+  border-radius: 22px;
+  background: #fffdf8;
+  box-shadow: 0 6px 26px #18392808;
+  transition:
+    background 0.25s,
+    color 0.25s;
 }
-.universe details:is(:first-child, :nth-child(2)) {
-  grid-column: span 3;
-}
-.universe details:first-child {
-  background: #103f30;
-  color: #eefff8;
-}
-.universe details:nth-child(4) {
-  background: #bfe9ce;
-}
-.universe details:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 22px 40px #113b3015;
+.universe details[open] {
+  background: #123e30;
+  color: white;
 }
 .universe summary {
-  padding: 23px;
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 26px;
+  min-height: clamp(208px, 17.5vw, 264px);
+  gap: 12px;
+  cursor: pointer;
 }
-.universe summary > svg:not(.art) {
+.universe summary svg {
+  order: -1;
   width: 52px;
   height: 52px;
-  padding: 12px;
-  position: absolute;
-  top: 48%;
-  left: 50%;
-  translate: -50% -50%;
-  background: #164f39;
-  color: #92ffbf;
+  background: #e5f2e8;
+  color: #186546;
   border-radius: 16px;
+  padding: 12px;
+  margin-bottom: auto;
 }
-.universe details:first-child summary > svg:not(.art) {
-  background: #a3f9c5;
-  color: #124936;
-}
-.art {
-  width: 100%;
-  height: 140px;
-  color: #10ad7b;
-  margin: 10px 0;
-  transition: 0.6s;
-}
-.universe summary:hover .art {
-  transform: scale(1.16);
-}
-.universe strong {
-  display: block;
-  font-size: clamp(17px, 1.45vw, 25px);
-  font-weight: 510;
-  padding-right: 22px;
+.universe summary small {
+  opacity: 0.72;
 }
 .universe summary span {
   position: absolute;
-  bottom: 23px;
-  right: 16px;
+  right: 24px;
+  top: 32px;
+  font-size: 21px;
 }
-.universe details[open] summary span {
-  rotate: none;
+.universe summary:hover svg {
+  background: #c5f0d7;
+}
+.universe strong {
+  font-size: clamp(19px, 1.56vw, 26px);
+  font-weight: 540;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
 }
 .universe p {
-  padding: 0 23px 24px;
   color: inherit;
+  padding: 0 26px 26px;
   font-size: 16px;
 }
 .people article {
@@ -2142,9 +2129,7 @@ td {
   .universe details:nth-child(n) {
     grid-column: span 1;
   }
-  .universe details:first-child {
-    grid-column: span 2;
-  }
+
   #matris {
     padding: 14px;
   }
@@ -2196,9 +2181,7 @@ td {
     flex-direction: column;
     align-items: stretch;
   }
-  .art {
-    height: 99px;
-  }
+
   .universe summary {
     padding: 17px;
   }
@@ -2996,8 +2979,9 @@ header.scrolled .bar {
   }
 }
 
-.studio:has(canvas:is([data-drone="drag"], [data-high="true"])) .lead {
-  opacity: 0.62;
+.studio .lead {
+  opacity: 1;
+  transition: none;
 }
 .objectNames button {
   transition:
@@ -3103,5 +3087,152 @@ header.scrolled .bar {
   }
   .studio.on .lead {
     top: 13%;
+  }
+}
+
+@media (min-width: 971px) {
+  header:not(.scrolled) {
+    top: 2svh;
+  }
+  .studio.on .lead {
+    top: 13%;
+  }
+  .studio.on .lead h1 {
+    font-size: min(5.25vw, 8.25svh);
+    margin: 0.65svh 0 0.85svh;
+    line-height: 1.01;
+  }
+  .studio.on .lead p {
+    font-size: clamp(16px, 2.12svh, 22px);
+    margin-bottom: 1.45svh;
+  }
+  .studio.on .lead a {
+    padding: 9px 20px;
+    font-size: 14px;
+  }
+}
+@media (min-width: 701px) and (max-width: 970px) {
+  header:not(.scrolled) {
+    top: 2svh;
+  }
+  .studio.on .lead {
+    top: 15%;
+  }
+  .studio.on .lead h1 {
+    font-size: min(6.3vw, 7svh);
+    margin: 10px auto;
+  }
+  .studio.on .lead p {
+    max-width: 610px;
+    margin-bottom: 14px;
+  }
+}
+.studio .orbitLabel {
+  left: calc(50% + var(--sat) * 1.72);
+  top: var(--sy);
+  translate: 0 -50%;
+}
+.studio .orbitLabel:before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  width: calc(var(--sat) * 0.18);
+  height: 1px;
+  background: #2c5d4854;
+}
+@media (max-width: 700px) {
+  .studio .orbitLabel {
+    font-size: 10px;
+    left: calc(50% + var(--sat) * 1.66);
+    padding: 5px 7px;
+  }
+  .studio .telemetry {
+    top: 60%;
+    left: 2%;
+    font-size: 10px;
+    width: 41%;
+    padding: 6px 9px;
+  }
+  .studio .telemetry div {
+    padding: 1px 0;
+  }
+  .studio .telemetry small,
+  .studio .telemetry strong {
+    margin: 2px 0;
+  }
+  .universe summary {
+    min-height: 162px;
+  }
+}
+@media (max-width: 360px) {
+  .studio .orbitLabel {
+    font-size: 9px;
+    padding: 4px;
+  }
+  .orbitLabel b {
+    display: none;
+  }
+}
+
+#platform h3 {
+  font-size: clamp(22px, 2.25vw, 34px);
+  font-weight: 510;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin: 54px 0 24px;
+}
+@media (min-width: 701px) and (max-width: 930px) {
+  #platform .universe {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .universe summary {
+    padding: 15px;
+    min-height: 228px;
+  }
+  .universe summary span {
+    right: 15px;
+    top: 25px;
+  }
+  .universe summary small {
+    font-size: 12px;
+  }
+  .universe strong {
+    font-size: 17px;
+  }
+}
+@media (min-width: 701px) {
+  .studio .objectNames {
+    bottom: 6.1%;
+  }
+  .studio .objectNames button:first-child {
+    bottom: 6.2svh;
+  }
+}
+@media (max-width: 700px) {
+  .studio .telemetry {
+    top: 51%;
+    width: 30%;
+    left: 1%;
+    font-size: clamp(8px, 2.37vw, 11px);
+    padding: 7px;
+    border-radius: 12px;
+  }
+  .studio .telemetry strong {
+    line-height: 1.1;
+  }
+}
+@media (max-width: 360px) {
+  .studio .orbitLabel {
+    padding: 4px 3px;
+    font-size: 8px;
+  }
+}
+@media (min-width: 971px) and (max-height: 675px) {
+  .studio.on .lead {
+    top: 14%;
+  }
+  .studio.on .lead a {
+    padding: 7px 16px;
   }
 }

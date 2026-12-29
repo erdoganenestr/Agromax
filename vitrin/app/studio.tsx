@@ -3,7 +3,7 @@ import { ArrowRight, RotateCcw } from "lucide-react";
 import * as T from "three";
 import { models, pad, sealStart, wallZ } from "./models";
 
-type Mode = "rest" | "drag" | "returning" | "wall_lean";
+type Mode = "rest" | "drag" | "scan" | "returning" | "wall_lean";
 const clamp = T.MathUtils.clamp;
 function mount(
   canvas: HTMLCanvasElement,
@@ -70,22 +70,21 @@ function mount(
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    W = w <= 700 ? 14.65 : Math.min(23, Math.max(16, (9.1 * w) / h));
+    W = w <= 700 ? 14.65 : Math.min(23, Math.max(16, (9.8 * w) / h));
     H = (W * h) / w;
-    center = w <= 700 ? 0.773 : 0.757;
+    center = w <= 700 ? 0.773 : 0.772;
     const small = w <= 700,
-      sx = small ? 0.773 : 0.868,
-      sy = small ? 0.58 : 0.307;
+      sy = small ? 0.55 : w < 970 ? 0.46 : 0.424;
     const sat = sky.satellite;
-    sat.scale.setScalar(W * (small ? 0.105 : 0.055));
-    sat.position.set(
-      (sx - 0.5) * W,
-      ((center - sy) * H - 0.55 * sin) / cos,
-      -0.55,
+    const scale = Math.min(
+      w * (small ? 0.104 : 0.069),
+      h * (small ? 0.081 : 0.089),
     );
-    canvas.parentElement!.style.setProperty("--sx", sx * 100 + "%");
+    sat.scale.setScalar((scale * W) / w);
+    sat.position.set(0, ((center - sy) * H - 0.18 * sin) / cos, -0.18);
+    canvas.parentElement!.style.setProperty("--sat", scale + "px");
     canvas.parentElement!.style.setProperty("--sy", sy * 100 + "%");
-
+    canvas.dataset.orbitY = String(Math.round(sy * h));
     camera.left = -W / 2;
     camera.right = W / 2;
     camera.top = H * center;
@@ -120,6 +119,10 @@ function mount(
   view.observe(canvas);
   let active = false,
     pointerId = -1;
+  let scanTime = 0,
+    turn = 0,
+    turnSpeed = 0,
+    lastTap = -Infinity;
   let dm: Mode = "rest",
     qm: "rest" | "home" | "drag" | "wall" | "fall" = "rest",
     grab = "",
@@ -177,6 +180,8 @@ function mount(
   function action(s: string) {
     touched();
     if (s === "reset") {
+      turn = turnSpeed = spin = 0;
+      lastTap = -Infinity;
       canvas.style.touchAction = "auto";
       canvas.style.cursor = "default";
       if (dm !== "rest") home();
@@ -188,6 +193,7 @@ function mount(
       grab = "";
     }
     if (s === "satellite" || s === "reset" || s === "drone") {
+      if (s === "satellite" && dm === "scan") home();
       active = s === "satellite" && !active;
       notify(active);
       sky.shake(0);
@@ -229,6 +235,10 @@ function mount(
     if (grab || !e.isPrimary || e.button !== 0) return;
     grab = hit(e.clientX, e.clientY);
     if (!grab) return;
+    if (grab === "qr" && e.shiftKey && qm === "rest") {
+      grab = "turn";
+      spin = turn = turnSpeed = 0;
+    }
     canvas.style.touchAction = "none";
     touched();
     pointerId = e.pointerId;
@@ -270,6 +280,12 @@ function mount(
     const rise = (center - Y) * H;
     const dx = ((x - last.x) / rect.width) * W;
     last.set(x, y);
+    if (grab === "turn") {
+      seal.rotation.y += dx * 1.68;
+      spin = clamp(dx * 13, -6, 6);
+      redraw();
+      return;
+    }
     if (grab === "land") {
       angle = clamp(angle + dx * 0.13, -0.45, 0.45);
       redraw();
@@ -278,7 +294,9 @@ function mount(
     if (grab === "drone") {
       // The narrow plaster seam is the only docking zone. Never target the field.
       const contact = Math.abs(X) > 3.6 && Math.abs(rise - -wallZ * sin) < 0.19;
-      pending = contact ? "wall" : "";
+      // Decide only on release, using projected inner diamond in table units.
+      const inner = Math.abs(X) / 1.46 + Math.abs(rise - 1.29) / 1.05 < 1;
+      pending = contact ? "wall" : inner ? "scan" : "";
       change("drag");
       const z = contact ? wallZ + 1.63 : clamp(-rise * 0.42, -1.86, 1.35);
       aimD.set(
@@ -314,7 +332,24 @@ function mount(
     canvas.style.cursor = "grab";
     canvas.style.touchAction = "auto";
     sky.shake(0);
+    if (target === "turn") {
+      redraw();
+      return;
+    }
     if (!hint && !cancelled) {
+      if (target === "qr") {
+        const now = performance.now();
+        if (now - lastTap < 430 && qm === "rest") {
+          turn = Math.PI * 2;
+          turnSpeed = spin = 0;
+          lastTap = -Infinity;
+        } else {
+          lastTap = now;
+          if (qm === "rest") spin = 0.58;
+        }
+        redraw();
+        return;
+      }
       action(target);
       return;
     }
@@ -323,9 +358,14 @@ function mount(
         aimD.y = 0.54;
         aimD.z = wallZ + 1.63;
         change("wall_lean");
+      } else if (pending === "scan" && !cancelled) {
+        scanTime = 0;
+        change("scan");
       } else home();
     }
     if (target === "qr") {
+      turn = turnSpeed = 0;
+      lastTap = -Infinity;
       qm = pending === "wall" && !cancelled ? "wall" : "fall";
       vq.y = Math.min(vq.y, 0);
       vq.clampLength(0, 5);
@@ -350,14 +390,23 @@ function mount(
   window.addEventListener("blur", detach);
   canvas.addEventListener("webglcontextlost", lose);
   function update(dt: number, publish: boolean) {
-    sky.tick(dt, active);
+    sky.tick(dt, active, dm === "scan", drone.position);
     const d = drone.position,
       q = seal.position;
     const leaning = qm === "wall",
       target = leaning ? (75 * Math.PI) / 180 : 0;
     leanV += ((target - lean) * 104 - leanV * 13) * dt;
     lean = clamp(lean + leanV * dt, 0, 1.39);
-    spin *= Math.exp(-6 * dt);
+    if (turn > 0) {
+      turnSpeed += (turn * 29 - 10.8 * turnSpeed) * dt;
+      const step = Math.min(turn, turnSpeed * dt);
+      turn -= step;
+      seal.rotation.y += step;
+      if (turn < 0.002) {
+        turnSpeed = turn = 0;
+      }
+    }
+    spin *= Math.exp(-(qm === "rest" ? 3.7 : 5.1) * dt);
     seal.rotation.y += spin * dt;
     seal.rotation.y +=
       ((leaning ? -0.31 : qm === "home" ? -0.48 : seal.rotation.y) -
@@ -455,6 +504,14 @@ function mount(
         }
       }
     } else if (dm !== "rest") {
+      if (dm === "scan") {
+        scanTime += dt;
+        aimD.set(
+          0.36 * Math.sin(scanTime * 0.94),
+          2.68 + 0.066 * Math.sin(scanTime * 1.7),
+          0.76 + 0.18 * Math.cos(scanTime * 0.94),
+        );
+      }
       spring(d, aimD, vd, dm === "drag" ? 20 : 10, dt);
     }
     // Keep the landing zone clear of a sliding seal.
@@ -505,10 +562,12 @@ function mount(
     groundQ.material.opacity = 0.92 / (1 + Math.max(0, q.y - bottom) * 3);
     backQ.position.set(q.x, q.y, wallZ + 0.01);
     backQ.material.opacity =
-      0.69 * Math.exp(-Math.max(0, q.z - wallZ - rear) * 4);
+      0.9 * Math.exp(-Math.max(0, q.z - wallZ - rear) * 4);
     backD.position.set(d.x, d.y + 0.44, wallZ + 0.01);
-    backD.material.opacity = 0.65 * Math.exp(-(d.z - wallZ - 1.62) * 3);
+    backD.material.opacity = 0.84 * Math.exp(-(d.z - wallZ - 1.62) * 3);
     if (!publish) return;
+    canvas.dataset.yaw = seal.rotation.y.toFixed(3);
+    canvas.dataset.turning = String(turn > 0 || grab === "turn");
     canvas.dataset.satellite = active ? "on" : "off";
     canvas.dataset.tilt = (
       Math.abs(sky.tilt()) < 0.0005 ? 0 : sky.tilt()
@@ -548,6 +607,9 @@ function mount(
       grab ||
       sky.moving() ||
       active ||
+      dm === "scan" ||
+      turn > 0 ||
+      Math.abs(spin) > 0.005 ||
       dm === "returning" ||
       qm === "fall" ||
       qm === "home" ||
@@ -679,7 +741,9 @@ export default function Studio() {
             ))}
           </div>
           {!used && (
-            <small className="gesture">Sürükle · Bırak · Duvara Yasla</small>
+            <small className="gesture">
+              Sürükle · Bırak · Mührü çift tıkla
+            </small>
           )}
           <button
             className="reset"

@@ -330,90 +330,59 @@ export function Universe() {
         <h2>
           Tek platform. <em>15 özellik.</em>
         </h2>
-        {["Gözlem ve modelleme", "Risk ve üretim", "Operasyon ve güven"].map(
-          (v, g) => (
-            <div key={v}>
-              <h3>{v}</h3>
-              <div className="universe">
-                {entries.slice(g * 5, g * 5 + 5).map((row, j) => {
-                  const i = g * 5 + j,
-                    I = [
-                      Satellite,
-                      Box,
-                      Waves,
-                      GitBranch,
-                      ScanLine,
-                      Radar,
-                      Sun,
-                      Snowflake,
-                      Layers,
-                      Sprout,
-                      ChartSpline,
-                      Plane,
-                      Repeat,
-                      CloudOff,
-                      ShieldCheck,
-                    ][i],
-                    a = row.split("|");
-                  return (
-                    <details
-                      key={i}
-                      onToggle={(e) => {
-                        const open = e.currentTarget.open;
-                        track((prev) => ({ ...prev, [i]: open }));
-                      }}
-                    >
-                      <summary aria-expanded={!!expanded[i]}>
-                        <small>
-                          {String(i + 1).padStart(2, "0")}　/　{a[1]}
-                        </small>
-                        <svg
-                          viewBox="0 0 300 110"
-                          className="art"
-                          fill="none"
-                          stroke="currentColor"
-                        >
-                          {Array.from({ length: 14 }, (_, k) => (
-                            <path
-                              key={k}
-                              opacity={0.25 + k * 0.048}
-                              d={
-                                [
-                                  "M0 " +
-                                    k * 8 +
-                                    " Q90 " +
-                                    i * 13 +
-                                    " 150 55 T300 " +
-                                    (110 - k * 7),
-                                  "M150 " + k * 4 + "l94 28 -94 28 -94 -28Z",
-                                  "M0 " +
-                                    (k * 6 + 26) +
-                                    " Q75 " +
-                                    (k * 7 - 60) +
-                                    " 150 60 T300 " +
-                                    (k * 6 + 10),
-                                ][i % 3]
-                              }
-                              transform={
-                                "rotate(" + ((i % 5) - 2) * 4 + " 150 55)"
-                              }
-                            />
-                          ))}
-                        </svg>
-                        <I />
-                        <strong>{a[0]}</strong>
-                        <span aria-hidden="true">
-                          {expanded[i] ? "−" : "＋"}
-                        </span>
-                      </summary>
-                      <p>{a[2]}</p>
-                    </details>
-                  );
-                })}
-              </div>
+        {[
+          "Gözlem ve modelleme",
+          "Senaryo ve görüntü analizi",
+          "Enerji, iklim ve toprak",
+          "Üretim ve filo yönetimi",
+          "Tarla ağı ve izlenebilirlik",
+        ].map((title, index) => (
+          <div key={title}>
+            <h3>{title}</h3>
+            <div className="universe">
+              {entries.slice(index * 3, index * 3 + 3).map((row, offset) => {
+                const i = index * 3 + offset;
+                const I = [
+                    Satellite,
+                    Box,
+                    Waves,
+                    GitBranch,
+                    ScanLine,
+                    Radar,
+                    Sun,
+                    Snowflake,
+                    Layers,
+                    Sprout,
+                    ChartSpline,
+                    Plane,
+                    Repeat,
+                    CloudOff,
+                    ShieldCheck,
+                  ][i],
+                  a = row.split("|");
+                return (
+                  <details
+                    key={i}
+                    onToggle={(e) => {
+                      const open = e.currentTarget.open;
+                      track((prev) => ({ ...prev, [i]: open }));
+                    }}
+                  >
+                    <summary aria-expanded={!!expanded[i]}>
+                      <small>
+                        {String(i + 1).padStart(2, "0")}　/　{a[1]}
+                      </small>
+                      <I />
+                      <strong>{a[0]}</strong>
+                      <span aria-hidden="true">{expanded[i] ? "−" : "＋"}</span>
+                    </summary>
+                    <p>{a[2]}</p>
+                  </details>
+                );
+              })}
             </div>
-          ),
-        )}
+          </div>
+        ))}
       </div>
     </section>
   );
