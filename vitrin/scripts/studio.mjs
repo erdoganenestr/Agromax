@@ -218,15 +218,25 @@ try {
         await p.evaluate(() => (window.pauseQR = false));
         await wait("turning", "false");
         await wait("focus", "false");
+      }
+      if (phase === "all" || phase === "qr" || phase === "contact") {
         await drag(1188, 716, 730, 506);
         await shot("parsel");
         await p.mouse.up();
         await wait("seal", "rest");
         assert.equal(+(await shot("masa")).groundGap, 0);
         await p.dispatchEvent(".reset", "click");
-        await wait("seal", "rest");
+        await p.waitForFunction(
+          () => {
+            const s = document.querySelector(".studio canvas").dataset;
+            return s.seal === "rest" && s.moved === "false" && s.qx === "5.20";
+          },
+          {},
+          { polling: 250 },
+        );
+        await shot("yerinde");
       }
-      if (phase === "all" || phase === "wall") {
+      if (phase === "all" || phase === "wall" || phase === "contact") {
         await drag(1188, 716, 1195, 495);
         await p.mouse.up();
         await wait("lean", "75");
