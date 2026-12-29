@@ -113,7 +113,7 @@ export function orbit(scene: T.Scene) {
     scanning: boolean,
     drone: T.Vector3,
   ) {
-    sweep.value += ((scanning ? 1 : 0) - sweep.value) * (1 - Math.exp(-7 * dt));
+    sweep.value = scanning ? 1 - (1 - sweep.value) * Math.exp(-7 * dt) : 0;
     fan.visible = sweep.value > 0.002;
     emitter.value.copy(drone);
     emitter.value.x += 0.27;

@@ -13,9 +13,9 @@ const code =
       terrain.indexOf("export function models"),
     )
     .replaceAll("export ", "") +
-  terrain.slice(
-    terrain.indexOf("function hill"),
-    terrain.indexOf("const acrylic ="),
+  "const software=true,rnd=()=>.5;" + terrain.slice(
+    terrain.indexOf("const N = software"),
+    terrain.indexOf("surface.computeVertexNormals"),
   ) +
   source
     .slice(
@@ -61,7 +61,7 @@ const init = Function(
   "T",
   "mock",
   ts.transpile(code, { target: ts.ScriptTarget.ES2022 }) +
-    ";function models(){return {...mock(),alt,ready:{then:fn=>fn()}}};return mount",
+    ";function models(){const field=new T.Mesh(surface);field.rotation.y=-Math.PI/4;field.updateMatrixWorld();return {...mock(),studioSize(){},terrain:field,alt,ready:{then:fn=>fn()}}};return mount",
 )({ ...T, WebGLRenderer: renderer }, () => {
   const shadow = () => new T.Mesh();
   return {
@@ -154,11 +154,12 @@ for (const [w, h] of [
         const scanning = d.drone === "scan";
         if (scanning) {
           scans++;
-          assert(Math.abs(x - 0.5) < 0.11 && y > 0.5 && y < 0.78);
+          assert(Math.abs(x - 0.5) < 0.215 && y > 0.43 && y < 0.81);
         }
         if (pick === "drone" && !docked && !scanning)
           assert.equal(d.drone, "returning");
         advance(420);
+        assert.equal(d.analyzing,String(scanning));
         count++;
         if (docked) wall++;
         if (

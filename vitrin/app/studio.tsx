@@ -51,6 +51,7 @@ function mount(
     if (!dead && live && !frame) frame = requestAnimationFrame(draw);
   };
   const {
+    terrain,
     studioSize,
     ready,
     land,
@@ -95,13 +96,13 @@ function mount(
     const small = w <= 700,
       sy = small
         ? h < 765
-          ? 0.509
-          : 0.467
+          ? 0.54
+          : 0.505
         : w < 970
-          ? 0.355
+          ? 0.395
           : h <= 760
-            ? 0.376
-            : 0.355;
+            ? 0.414
+            : 0.396;
     orbitY = idleY = sy;
     const sat = sky.satellite;
     const scale = Math.min(
@@ -141,7 +142,9 @@ function mount(
   view.observe(canvas);
   let active = false,
     pointerId = -1;
-  let scanTime = 0,
+  let rpm = 0,
+    flightDuration = 1.65,
+    scanTime = 0,
     turn = 0,
     turnSpeed = 0,
     lastTap = -Infinity;
@@ -182,6 +185,8 @@ function mount(
     pos.addScaledVector(vel, dt);
   }
   function change(next: Mode) {
+    if (dm !== next && (dm === "returning" || next === "returning"))
+      vd.set(0, 0, 0);
     dm = next;
 
     canvas.dataset.drone = next;
@@ -190,6 +195,7 @@ function mount(
   function home() {
     const here = drone.position.clone(),
       high = Math.max(here.y, here.x > -3.6 ? 3.85 : 1.35);
+    flightDuration = clamp(1.05 + here.distanceTo(pad) * 0.103, 1.18, 2.35);
     curve = new T.CubicBezierCurve3(
       here,
       new T.Vector3(here.x, high + 0.48, here.z * 0.6),
@@ -318,16 +324,24 @@ function mount(
     if (grab === "drone") {
       // The narrow plaster seam is the only docking zone. Never target the field.
       const contact = Math.abs(X) > 3.6 && Math.abs(rise - -wallZ * sin) < 0.19;
-      // Decide only on release, using projected inner diamond in table units.
-      const inner = Math.abs(X) / 1.46 + Math.abs(rise - 1.29) / 1.05 < 1;
-      pending = contact ? "wall" : inner ? "scan" : "";
+      // Pick only the planted mesh, excluding the glass, soil faces and tabletop.
+      pointer.set((2 * X) / W, 1 - 2 * Y);
+      ray.setFromCamera(pointer, camera);
+      const field = contact
+        ? null
+        : ray.intersectObject(terrain, false)[0]?.point;
+      pending = contact ? "wall" : field ? "scan" : "";
       change("drag");
-      const z = contact ? wallZ + 1.63 : clamp(-rise * 0.42, -1.86, 1.35);
-      aimD.set(
-        clamp(X, -W / 2 + 1.79, W / 2 - 1.79),
-        clamp((rise + z * sin) / cos, 0.44, H * center - 0.98),
-        z,
-      );
+      if (field) {
+        aimD.set(field.x, Math.max(2.68, field.y + 0.83), field.z);
+      } else {
+        const z = contact ? wallZ + 1.63 : clamp(-rise * 0.42, -1.86, 1.35);
+        aimD.set(
+          clamp(X, -W / 2 + 1.93, W / 2 - 1.93),
+          clamp((rise + z * sin) / cos, 0.44, H * center - 0.98),
+          z,
+        );
+      }
     } else if (grab === "satellite") {
       sky.shake(((x - down.x) * 0.85 + (down.y - y) * 0.65) / 100);
     } else {
@@ -363,6 +377,7 @@ function mount(
   }
   function release(e?: PointerEvent) {
     if (!grab || (e && pointerId !== e.pointerId)) return;
+    if (e?.type === "pointerup" && grab === "drone" && hint) move(e);
     const target = grab;
     const cancelled = !e || e.type !== "pointerup";
     grab = "";
@@ -437,13 +452,11 @@ function mount(
         Math.abs(sky.tilt()) > 0.008 ||
         !!(hint && grab && grab !== "land"));
     const top =
-      focus && grab !== "satellite" && (active || dm !== "rest")
-        ? 0.19
-        : idleY;
+      focus && grab !== "satellite" && (active || dm !== "rest") ? 0.22 : idleY;
     if (grab !== "satellite")
       orbitY += (top - orbitY) * (1 - Math.exp(-7 * dt));
     sky.satellite.position.y = ((center - orbitY) * H - 0.18 * sin) / cos;
-    sky.tick(dt, active, dm === "scan", drone.position);
+
     const d = drone.position,
       q = seal.position;
     const leaning = qm === "wall",
@@ -543,12 +556,17 @@ function mount(
     const old = d.clone();
     if (dm === "returning" && curve) {
       progress += dt;
-      if (progress < 1.65)
-        curve.getPoint(0.5 - 0.5 * Math.cos((Math.PI * progress) / 1.65), d);
-      else if (progress < 1.9)
-        d.set(pad.x, 0.42 + 0.02 * Math.sin((progress - 1.65) * 12), pad.z);
+      if (progress < flightDuration) {
+        const u = progress / flightDuration;
+        curve.getPoint(u * u * u * (10 + u * (-15 + 6 * u)), d);
+      } else if (progress < flightDuration + 0.25)
+        d.set(
+          pad.x,
+          0.42 + 0.02 * Math.sin((progress - flightDuration) * 12),
+          pad.z,
+        );
       else {
-        const t = progress - 1.9;
+        const t = progress - flightDuration - 0.25;
         d.copy(pad);
         d.y +=
           0.348 * Math.exp(-5 * t) * (1 + 5 * t) +
@@ -568,7 +586,16 @@ function mount(
           0.76 + 0.18 * Math.cos(scanTime * 0.94),
         );
       }
-      spring(d, aimD, vd, dm === "drag" ? 20 : 10, dt);
+      // Limit thrust and speed so quick pointer jumps still have a braking phase.
+      const f = dm === "drag" ? 18 : 9;
+      const acceleration = aimD
+        .clone()
+        .sub(d)
+        .multiplyScalar(f * f)
+        .addScaledVector(vd, -1.95 * f)
+        .clampLength(0, 82);
+      vd.addScaledVector(acceleration, dt).clampLength(0, 12);
+      d.addScaledVector(vd, dt);
     }
     // Keep the landing zone clear of a sliding seal.
     if (q.x < pad.x + 2.49 && Math.abs(q.z - pad.z) < 2.28 && q.y < 1.15) {
@@ -580,7 +607,7 @@ function mount(
       near < 2.65 &&
       q.y < d.y + 1.1 &&
       dm !== "rest" &&
-      (dm !== "returning" || progress < 1.5)
+      (dm !== "returning" || progress < flightDuration - 0.15)
     )
       d.y = Math.max(d.y, q.y + bottom + 0.23);
     if (Math.abs(d.x) + Math.abs(d.z) < 4.77 && Math.abs(d.x) < 4.3)
@@ -590,7 +617,25 @@ function mount(
     d.x = clamp(d.x, -W / 2 + 1.93, W / 2 - 1.93);
     q.y = Math.min(q.y, (H * center - topMargin + q.z * sin) / cos - 1.22);
     d.z = Math.max(wallZ + 1.62, d.z);
+    const cD = Math.cos(land.rotation.y),
+      sD = Math.sin(land.rotation.y);
+    const overField =
+      Math.max(Math.abs(cD * d.x - sD * d.z), Math.abs(sD * d.x + cD * d.z)) <=
+      2.17;
+    const scanning =
+      overField &&
+      d.y > 2.25 &&
+      (dm === "scan" || (dm === "drag" && pending === "scan"));
+    sky.tick(dt, active, scanning, d);
+    if (publish) canvas.dataset.analyzing = String(scanning);
     const flying = dm !== "rest";
+    const throttle = !flying
+      ? 0
+      : dm === "wall_lean"
+        ? 0.32
+        : clamp(0.78 + ((d.y - old.y) / dt) * 0.04, 0.58, 1);
+    rpm += (throttle - rpm) * (1 - Math.exp(-(flying ? 9 : 4) * dt));
+    if (rpm < 0.002 && !flying) rpm = 0;
     bank +=
       (clamp((-(d.x - old.x) / dt) * 0.036, -0.28, 0.28) - bank) *
       (1 - Math.exp(-7 * dt));
@@ -602,11 +647,9 @@ function mount(
       (1 - Math.exp(-9 * dt));
     drone.rotation.set(yaw, bank * 0.24, bank);
     rotors.forEach((rot, i) => {
-      if (flying)
-        rot.rotation.y +=
-          (i % 2 ? 1 : -1) * dt * (dm === "returning" ? 69 : 48);
+      rot.rotation.y += (i === 0 || i === 3 ? 1 : -1) * dt * 90 * rpm;
     });
-    blur.opacity = flying ? 0.21 : 0;
+    blur.opacity = 0.25 * rpm;
     land.rotation.y +=
       (-Math.PI / 4 + angle + hover - land.rotation.y) *
       (1 - Math.exp(-7 * dt));
@@ -680,6 +723,7 @@ function mount(
     if (
       grab ||
       sky.moving() ||
+      (rpm > 0 && dm === "rest") ||
       (((!active && dm === "rest") || resetting) &&
         Math.abs(orbitY - idleY) > 0.0002) ||
       active ||

@@ -140,10 +140,10 @@ try {
         await p.waitForFunction(
           () =>
             Number(document.querySelector(".studio canvas").dataset.orbitY) <=
-            172,
+            199,
         );
         assert((await shot("spektral")).card);
-        await p.mouse.click(720, 171);
+        await p.mouse.click(720, 198);
         await wait("satellite", "off");
         await wait("orbitY", first.orbitY);
       }

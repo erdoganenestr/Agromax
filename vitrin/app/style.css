@@ -2637,7 +2637,7 @@ header.scrolled .bar {
   touch-action: auto;
 }
 .studio.still {
-  background: center 90% / min(41.25vw,67.3svh) min(20.5vw,33.47svh) no-repeat url("/Agromax/steppe.webp"), center / 100% 100% no-repeat url("/Agromax/daylight.webp");
+  background: center / 100% 100% no-repeat url("/Agromax/daylight.webp");
 }
 .still canvas {
   visibility: hidden;
@@ -2959,8 +2959,8 @@ header.scrolled .bar {
 }
 @media (max-width: 700px) {
   .studio.still {
-    background-size:45vw 22.4vw,auto 100%;
-    background-position:center 81%,right center;
+    background-size:auto 100%;
+    background-position:right center;
   }
 }
 @media (min-width: 701px) and (max-width: 950px) {

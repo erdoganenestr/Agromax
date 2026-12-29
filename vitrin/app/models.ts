@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { HDRLoader as RGBELoader } from "three/examples/jsm/loaders/HDRLoader.js";
@@ -155,6 +156,58 @@ export function models(
     drone = new T.Group(),
     seal = new T.Group();
   scene.add(land, drone, seal);
+  const stone = load.load("/Agromax/stone.webp", redraw);
+  stone.colorSpace = T.SRGBColorSpace;
+  stone.anisotropy = 4;
+  function texture(u: number, v: number, w: number, h: number) {
+    const t = stone.clone();
+    t.offset.set(u, v);
+    t.repeat.set(w, h);
+    t.needsUpdate = true;
+    return t;
+  }
+  function box(
+    g: T.Object3D,
+    mat: T.Material,
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    edge = 0.018,
+  ) {
+    return add(g, new RoundedBoxGeometry(w, h, d, 2, edge), mat, x, y, z);
+  }
+  function cyl(
+    g: T.Object3D,
+    m: T.Material,
+    rad: number,
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+  ) {
+    return add(g, new T.CylinderGeometry(rad, rad, h, 36), m, x, y, z);
+  }
+  const brass = standard("#dbaa60", 0.74, 0.3);
+  // Preserve the original planting sequence after removing the procedural wall.
+  let seed = 1753;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 7 * (4 + 20 * 3); i++) rnd();
+  const glass = new T.MeshPhysicalMaterial({
+    color: "#f0fcff",
+    transmission: 0.94,
+    thickness: 1.25,
+    ior: 1.52,
+    dispersion: 0.13,
+    roughness: 0.027,
+    clearcoat: 1,
+    envMapIntensity: 1.12,
+  });
+  const pedestal = box(land, glass, 4.78, 0.56, 4.78, 0, 0.29, 0, 0.074);
+  pedestal.castShadow = false;
+  const rim = standard("#d6e6e7", 0.64, 0.11);
   for (const side of [-1, 1]) {
     const caustic = new T.Mesh(
       new T.PlaneGeometry(5.6, 0.62),
@@ -172,6 +225,28 @@ export function models(
     caustic.position.set(side * 1.79, 0.009, 1.79);
     scene.add(caustic);
   }
+  for (const h of [0.04, 0.535])
+    for (const side of [-1, 1]) {
+      box(land, rim, 4.74, 0.012, 0.018, 0, h, side * 2.37, 0.005).castShadow =
+        false;
+      box(land, rim, 0.018, 0.012, 4.74, side * 2.37, h, 0, 0.005).castShadow =
+        false;
+    }
+  for (const [i, col] of [
+    "#715137",
+    "#936740",
+    "#69462e",
+    "#8e6441",
+  ].entries()) {
+    const soil = standard(col);
+    soil.map = texture(0.01, 0.53 + i * 0.06, 0.95, 0.085);
+    box(land, soil, 4.35, 0.095, 4.35, 0, 0.62 + i * 0.092, 0, 0.01);
+  }
+  // Sample a terraced ridge and plant rows along its contours.
+  const N = software ? 162 : 256,
+    positions = [],
+    colors = [],
+    index = [];
   function hill(x: number, z: number) {
     return (
       Math.exp(
@@ -196,6 +271,149 @@ export function models(
       0.08 * v
     );
   }
+  for (let a = 0; a <= N; a++)
+    for (let b = 0; b <= N; b++) {
+      const x = 4.34 * (b / N - 0.5),
+        z = 4.34 * (a / N - 0.5),
+        y = alt(x, z);
+      positions.push(x, y, z);
+      const tone = new T.Color(
+        (hill(x, z) * 8) % 1 > 0.83 ? "#86593a" : "#8a813e",
+      ).multiplyScalar(0.64 + rnd() * 0.42);
+      colors.push(...tone.toArray());
+      const i = a * (N + 1) + b;
+      if (a < N && b < N)
+        index.push(i, i + N + 1, i + 1, i + 1, i + N + 1, i + N + 2);
+    }
+  const surface = new T.BufferGeometry();
+  surface.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  surface.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  surface.setIndex(index);
+  surface.computeVertexNormals();
+  const uv = [],
+    size = N + 1,
+    normals = new Uint8Array(size * size * 4),
+    orm = new Uint8Array(normals.length);
+  for (let j = 0; j <= N; j++)
+    for (let i = 0; i <= N; i++) {
+      const k = j * size + i;
+      uv.push(i / N, j / N);
+      const n = surface.attributes.normal.getY(k);
+      normals.set([114 + 28 * rnd(), 114 + 28 * rnd(), 253, 255], 4 * k);
+      orm.set([150 + 104 * n, 170 + 80 * rnd(), 0, 255], 4 * k);
+    }
+  surface.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  const detail = new T.DataTexture(normals, size, size),
+    relief = new T.DataTexture(orm, size, size);
+  for (const m of [detail, relief]) {
+    m.needsUpdate = true;
+    m.magFilter = T.LinearFilter;
+  }
+  const terrain = add(
+    land,
+    surface,
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      normalMap: detail,
+      roughnessMap: relief,
+      aoMap: relief,
+    }),
+  );
+  // Crossed, tapered sprays of grain and olive leaves instead of spherical foliage.
+  const blades = new T.BufferGeometry(),
+    leaf: number[] = [];
+  for (let j = 0; j < 6; j++) {
+    const a = j * 2.4,
+      dx = Math.cos(a),
+      dz = Math.sin(a),
+      t = 0.27 + 0.58 * rnd();
+    leaf.push(
+      -dz * 0.46,
+      -0.44,
+      dx * 0.46,
+      dz * 0.46,
+      -0.44,
+      -dx * 0.46,
+      dx * t,
+      0.75 + rnd() * 0.75,
+      dz * t,
+    );
+  }
+  blades.setAttribute("position", new T.Float32BufferAttribute(leaf, 3));
+  blades.computeVertexNormals();
+  const plants = new T.InstancedMesh(blades, standard("#ffffff"), 15600);
+  if (software)
+    plants.material = new T.MeshStandardMaterial({
+      color: "#ffffff",
+      roughness: 1,
+      envMapIntensity: 0,
+    });
+  plants.material.side = T.DoubleSide;
+  plants.material.roughness = 0.83;
+  const item = new T.Object3D();
+  let n = 0;
+  function foliage(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    col: string,
+  ) {
+    item.position.set(x, y, z);
+    item.scale.set(w, h, w);
+    item.rotation.y = rnd() * PI;
+    item.updateMatrix();
+    plants.setMatrixAt(n, item.matrix);
+    plants.setColorAt(n++, new T.Color(col).multiplyScalar(0.56 + rnd() * 0.7));
+  }
+  for (let a = 0; a < 31; a++) {
+    const pts = [];
+    for (let b = 0; b < 144; b++) {
+      const x = -2.09 + b * 0.0292,
+        z =
+          -1.97 +
+          a * 0.131 +
+          0.128 * Math.sin(2.1 * x + a * 0.15) +
+          0.073 * Math.sin(x * 3.4 - a * 0.12);
+      const y = alt(x, z);
+      if (a % 6 === 0) pts.push(new T.Vector3(x, y + 0.059, z));
+      else if (a !== 13)
+        for (let k = 0; k < 3; k++)
+          foliage(
+            x + rnd() * 0.024,
+            y + 0.019,
+            z + (rnd() - 0.5) * 0.052,
+            0.032 + rnd() * 0.021,
+            0.035 + rnd() * 0.044,
+            a % 11 < 3 ? "#c8aa57" : a % 3 ? "#597232" : "#809345",
+          );
+    }
+    if (pts.length)
+      add(
+        land,
+        new T.TubeGeometry(new T.CatmullRomCurve3(pts), 140, 0.012, 6, false),
+        brass,
+      );
+  }
+  for (let a = 0; a < 14; a++) {
+    const x = a % 2 ? -1.92 + rnd() * 0.34 : 1.61 + rnd() * 0.38,
+      z = rnd() * 3.8 - 1.9,
+      y = alt(x, z);
+    cyl(land, standard("#59432c"), 0.014, 0.22, x, y + 0.105, z);
+    for (let j = 0; j < 92; j++)
+      foliage(
+        x + (rnd() - 0.5) * 0.24,
+        y + 0.19 + rnd() * 0.16,
+        z + (rnd() - 0.5) * 0.23,
+        0.019 + rnd() * 0.036,
+        0.026 + rnd() * 0.037,
+        j % 3 ? "#48552b" : "#95a16b",
+      );
+  }
+  plants.count = n;
+  plants.castShadow = plants.receiveShadow = true;
+  land.add(plants);
   const acrylic = new T.MeshPhysicalMaterial({
     color: "#fbf8ef",
     transparent: true,
@@ -300,7 +518,7 @@ export function models(
     }
   };
   const carbon = standard("#292a2b", 0.32, 0.42);
-  const rim = standard("#777575", 0.69, 0.31);
+  const hubRim = standard("#777575", 0.69, 0.31);
   const bladeProfile = new T.Shape();
   bladeProfile.moveTo(0.02, -0.016);
   bladeProfile.bezierCurveTo(0.23, -0.094, 0.49, -0.05, 0.645, 0.014);
@@ -326,7 +544,7 @@ export function models(
     hub.rotation.y = angle;
     rotors.push(hub);
     add(hub, new T.CylinderGeometry(0.041, 0.064, 0.046, 24), carbon, 0, 0.008);
-    add(hub, new T.CylinderGeometry(0.027, 0.03, 0.017, 18), rim, 0, 0.035);
+    add(hub, new T.CylinderGeometry(0.027, 0.03, 0.017, 18), hubRim, 0, 0.035);
     for (const dir of [0, PI])
       add(hub, foil, carbon, 0, 0.013).rotation.y = dir;
     const disc = add(hub, new T.CircleGeometry(0.646, 48), blur, 0, 0.009);
@@ -335,51 +553,9 @@ export function models(
     disc.raycast = () => {};
   }
   const sky = orbit(scene);
-  // Image-space relief. Unproject each texel row along the camera ray
-  // onto the front facets, then over the ridge to the far side.
-  const terrain = load.load("/Agromax/steppe.webp");
-  terrain.colorSpace = T.SRGBColorSpace;
-  terrain.anisotropy = 4;
-  const surface = new T.MeshBasicMaterial({
-    map: terrain,
-    alphaTest: 0.46,
-    toneMapped: false,
-    side: T.DoubleSide,
-  });
-  sky.surface(surface);
-  const relief = new T.PlaneGeometry(1, 1, 150, 100);
-  const { position, uv } = relief.attributes;
-  for (let i = 0; i < position.count; i++) {
-    const x = (uv.getX(i) - 0.5) * 6.6;
-    const t = 1 - uv.getY(i);
-    const edge = 3.3 - Math.abs(x);
-    const front = 0.45 + (0.55 * edge) / 3.3;
-    const rise = 3.28 * (front - t);
-    const z = edge - Math.max(0, rise - 0.52) * 2.28;
-    const y =
-      (3.28 * (1 - t) - 3.3 * Math.sin(0.386) + z * Math.sin(0.386)) /
-      Math.cos(0.386);
-    position.setXYZ(i, x, y, z);
-  }
-  relief.computeVertexNormals();
-  const farm = add(land, relief, surface);
-  farm.rotation.y = PI / 4;
-  farm.customDepthMaterial = new T.MeshDepthMaterial({
-    map: terrain,
-    alphaTest: 0.46,
-    depthPacking: T.RGBADepthPacking,
-  });
-  // The relief is a limited-angle diorama. Ignore transparent corners on touch.
-  const cast = farm.raycast.bind(farm);
-  farm.raycast = (ray, hits) => {
-    const found: T.Intersection[] = [];
-    cast(ray, found);
-    for (const hit of found) {
-      if (!hit.uv) continue;
-      const x = Math.abs(hit.uv.x - 0.5) * 2;
-      if (hit.uv.y > 0.55 * x && hit.uv.y < 1 - 0.33 * x) hits.push(hit);
-    }
-  };
+  sky.surface(terrain.material);
+  sky.surface(plants.material);
+  plants.raycast = () => {};
   for (const [id, parent] of [
     ["muhur", seal],
 
@@ -428,6 +604,7 @@ export function models(
     });
   }
   return {
+    terrain,
     studioSize,
     ready,
     land,
@@ -446,7 +623,7 @@ export function models(
       env?.dispose();
       decoder.dispose();
       body.customDepthMaterial?.dispose();
-      farm.customDepthMaterial?.dispose();
+      stone.dispose();
       sun.shadow.dispose();
     },
   };
