@@ -116,8 +116,9 @@ export function orbit(scene: T.Scene) {
     sweep.value += ((scanning ? 1 : 0) - sweep.value) * (1 - Math.exp(-7 * dt));
     fan.visible = sweep.value > 0.002;
     emitter.value.copy(drone);
-    emitter.value.y += 0.17;
-    emitter.value.z += 0.42;
+    emitter.value.x += 0.27;
+    emitter.value.y += 0.29;
+    emitter.value.z += 0.23;
     speed += ((target - tilt) * 118 - speed * 8.7) * dt;
     tilt += speed * dt;
     satellite.rotation.set(-0.17 + tilt * 0.46, 0.13, -0.135 + tilt);

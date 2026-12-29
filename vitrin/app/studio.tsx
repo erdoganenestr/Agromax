@@ -29,7 +29,7 @@ function mount(
   r.shadowMap.autoUpdate = false;
   r.shadowMap.type = T.PCFShadowMap;
   r.transmissionResolutionScale = software ? 0.45 : 0.72;
-  r.setPixelRatio(Math.min(devicePixelRatio, software ? 0.78 : 1.6));
+  r.setPixelRatio(Math.min(devicePixelRatio, software ? 1 : 2));
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 110);
   scene.background = new T.Color("#eeeae1");
@@ -95,18 +95,18 @@ function mount(
     const small = w <= 700,
       sy = small
         ? h < 765
-          ? 0.535
-          : 0.5
+          ? 0.509
+          : 0.467
         : w < 970
-          ? 0.408
+          ? 0.355
           : h <= 760
-            ? 0.407
-            : 0.389;
+            ? 0.376
+            : 0.355;
     orbitY = idleY = sy;
     const sat = sky.satellite;
     const scale = Math.min(
       w * (small ? 0.104 : 0.069),
-      h * (small ? 0.081 : 0.089),
+      h * (small ? 0.076 : 0.079),
     );
     sat.scale.setScalar((scale * W) / w);
     sat.position.set(0, ((center - sy) * H - 0.18 * sin) / cos, -0.18);
@@ -438,7 +438,7 @@ function mount(
         !!(hint && grab && grab !== "land"));
     const top =
       focus && grab !== "satellite" && (active || dm !== "rest")
-        ? 0.233
+        ? 0.19
         : idleY;
     if (grab !== "satellite")
       orbitY += (top - orbitY) * (1 - Math.exp(-7 * dt));
@@ -564,7 +564,7 @@ function mount(
         scanTime += dt;
         aimD.set(
           0.36 * Math.sin(scanTime * 0.94),
-          3.12 + 0.066 * Math.sin(scanTime * 1.7),
+          2.82 + 0.066 * Math.sin(scanTime * 1.7),
           0.76 + 0.18 * Math.cos(scanTime * 0.94),
         );
       }
@@ -587,7 +587,7 @@ function mount(
       d.y = Math.max(d.y, Math.min(2.18, (4.3 - Math.abs(d.x)) * 1.32));
     const topMargin = H * (canvas.clientWidth < 700 ? 0.117 : 0.158);
     d.y = clamp(d.y, pad.y, (H * center - topMargin + d.z * sin) / cos - 1.37);
-    d.x = clamp(d.x, -W / 2 + 1.85, W / 2 - 1.85);
+    d.x = clamp(d.x, -W / 2 + 1.93, W / 2 - 1.93);
     q.y = Math.min(q.y, (H * center - topMargin + q.z * sin) / cos - 1.22);
     d.z = Math.max(wallZ + 1.62, d.z);
     const flying = dm !== "rest";
@@ -600,7 +600,7 @@ function mount(
         : clamp(((d.z - old.z) / dt) * 0.045, -0.21, 0.21)) -
         yaw) *
       (1 - Math.exp(-9 * dt));
-    drone.rotation.set(yaw, 0.34 + bank * 0.49, bank);
+    drone.rotation.set(yaw, bank * 0.24, bank);
     rotors.forEach((rot, i) => {
       if (flying)
         rot.rotation.y +=

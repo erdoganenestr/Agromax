@@ -241,24 +241,103 @@ export function models(
       opacity: 0,
       depthWrite: false,
     });
-  for (const x of [-1.01, 1.01])
-    for (const z of [-0.724, 0.724]) {
-      const disc = add(
-        drone,
-        new T.CircleGeometry(0.65, 44),
-        blur,
-        x,
-        0.671,
-        z,
-      );
-      disc.rotation.x = -PI / 2;
-      disc.castShadow = false;
-      disc.raycast = () => {};
+  // Reconstruct the camera-facing hull in depth, with independent rotor
+  // assemblies. Coordinates in the 600 x 300 calibration frame.
+  const photo = load.load("/Agromax/optics.webp");
+  photo.colorSpace = T.SRGBColorSpace;
+  const hull = new T.PlaneGeometry(1, 1, 84, 42);
+  const scale = 2.78 / 600;
+  function hullPoint(x: number, y: number) {
+    const z =
+      (y - 155) * 0.005 -
+      (x - 300) * 0.00084 +
+      0.14 +
+      0.27 * Math.exp(-(((x - 342) / 64) ** 2 + ((y - 186) / 49) ** 2));
+    return new T.Vector3(
+      (x - 300) * scale,
+      ((294 - y) * scale - 0.372 + z * Math.sin(0.386)) / Math.cos(0.386),
+      z,
+    );
+  }
+  const vertices = hull.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const point = hullPoint(
+      600 * hull.attributes.uv.getX(i),
+      300 * (1 - hull.attributes.uv.getY(i)),
+    );
+    vertices.setXYZ(i, point.x, point.y, point.z);
+  }
+  hull.computeVertexNormals();
+  const body = add(
+    drone,
+    hull,
+    new T.MeshBasicMaterial({
+      map: photo,
+      alphaTest: 0.45,
+      side: T.DoubleSide,
+      toneMapped: false,
+    }),
+  );
+  body.customDepthMaterial = new T.MeshDepthMaterial({
+    map: photo,
+    alphaTest: 0.45,
+    depthPacking: T.RGBADepthPacking,
+  });
+  const bodyCast = body.raycast.bind(body);
+  body.raycast = (ray, hits) => {
+    const found: T.Intersection[] = [];
+    bodyCast(ray, found);
+    for (const hit of found) {
+      if (!hit.uv) continue;
+      const { x, y } = hit.uv;
+      if (
+        y > 0.5 ||
+        (x > 0.28 && x < 0.7 && y > 0.2) ||
+        Math.abs(x - 0.17) < 0.06 ||
+        Math.abs(x - 0.92) < 0.06
+      )
+        hits.push(hit);
     }
+  };
+  const carbon = standard("#292a2b", 0.32, 0.42);
+  const rim = standard("#777575", 0.69, 0.31);
+  const bladeProfile = new T.Shape();
+  bladeProfile.moveTo(0.02, -0.016);
+  bladeProfile.bezierCurveTo(0.23, -0.094, 0.49, -0.05, 0.645, 0.014);
+  bladeProfile.quadraticCurveTo(0.65, 0.036, 0.59, 0.041);
+  bladeProfile.lineTo(0.065, 0.03);
+  bladeProfile.closePath();
+  const foil = new T.ExtrudeGeometry(bladeProfile, {
+    depth: 0.009,
+    bevelSize: 0.003,
+    bevelThickness: 0.003,
+    bevelSegments: 2,
+  });
+  foil.rotateX(-PI / 2);
+  for (const [x, y, angle] of [
+    [35, 57, -0.6],
+    [429, 9, 0.45],
+    [101, 145, 0.64],
+    [567, 96, -0.88],
+  ]) {
+    const hub = new T.Group();
+    hub.position.copy(hullPoint(x, y));
+    drone.add(hub);
+    hub.rotation.y = angle;
+    rotors.push(hub);
+    add(hub, new T.CylinderGeometry(0.041, 0.064, 0.046, 24), carbon, 0, 0.008);
+    add(hub, new T.CylinderGeometry(0.027, 0.03, 0.017, 18), rim, 0, 0.035);
+    for (const dir of [0, PI])
+      add(hub, foil, carbon, 0, 0.013).rotation.y = dir;
+    const disc = add(hub, new T.CircleGeometry(0.646, 48), blur, 0, 0.009);
+    disc.rotation.x = -PI / 2;
+    disc.castShadow = false;
+    disc.raycast = () => {};
+  }
   const sky = orbit(scene);
   // Image-space relief. Unproject each texel row along the camera ray
   // onto the front facets, then over the ridge to the far side.
-  const terrain = load.load("/Agromax/terraces.webp");
+  const terrain = load.load("/Agromax/steppe.webp");
   terrain.colorSpace = T.SRGBColorSpace;
   terrain.anisotropy = 4;
   const surface = new T.MeshBasicMaterial({
@@ -274,11 +353,11 @@ export function models(
     const x = (uv.getX(i) - 0.5) * 6.6;
     const t = 1 - uv.getY(i);
     const edge = 3.3 - Math.abs(x);
-    const front = 0.62 + (0.38 * edge) / 3.3;
-    const rise = 3.88 * (front - t);
-    const z = edge - Math.max(0, rise - 0.9) * 2.04;
+    const front = 0.45 + (0.55 * edge) / 3.3;
+    const rise = 3.28 * (front - t);
+    const z = edge - Math.max(0, rise - 0.52) * 2.28;
     const y =
-      (3.88 * (1 - t) - 3.3 * Math.sin(0.386) + z * Math.sin(0.386)) /
+      (3.28 * (1 - t) - 3.3 * Math.sin(0.386) + z * Math.sin(0.386)) /
       Math.cos(0.386);
     position.setXYZ(i, x, y, z);
   }
@@ -298,12 +377,12 @@ export function models(
     for (const hit of found) {
       if (!hit.uv) continue;
       const x = Math.abs(hit.uv.x - 0.5) * 2;
-      if (hit.uv.y > 0.38 * x && hit.uv.y < 1 - 0.31 * x) hits.push(hit);
+      if (hit.uv.y > 0.55 * x && hit.uv.y < 1 - 0.33 * x) hits.push(hit);
     }
   };
   for (const [id, parent] of [
     ["muhur", seal],
-    ["airframe", drone],
+
     ["satellite", sky.satellite],
   ] as const) {
     loader.load("/Agromax/" + id + ".glb", ({ scene: model }) => {
@@ -341,7 +420,7 @@ export function models(
         if (name === "Champagne") {
           m.envMapIntensity = 1.64;
         }
-        if (o.name.startsWith("Blade")) rotors.push(o);
+
         if (o.name.startsWith("Wing")) sky.wings.push(o);
       });
       parent.add(model);
@@ -366,6 +445,7 @@ export function models(
       disposed = true;
       env?.dispose();
       decoder.dispose();
+      body.customDepthMaterial?.dispose();
       farm.customDepthMaterial?.dispose();
       sun.shadow.dispose();
     },
